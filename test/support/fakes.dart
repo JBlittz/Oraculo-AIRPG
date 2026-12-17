@@ -38,8 +38,7 @@ class InMemoryModelRepository implements ModelRepository {
       rows.values.toList();
 
   @override
-  Future<void> deleteInstallation(String modelId) async =>
-      rows.remove(modelId);
+  Future<void> deleteInstallation(String modelId) async => rows.remove(modelId);
 
   @override
   Future<ModelInstallation?> getInstallation(String modelId) async =>
@@ -77,6 +76,20 @@ class FakeDownloader implements FileDownloader {
   /// Simula pausa depois de escrever este número de bytes.
   final int? stopAfter;
   int calls = 0;
+  int discards = 0;
+  PendingDownload? pending;
+
+  @override
+  Future<PendingDownload?> pendingFor(
+    File partFile, {
+    required int expectedTotalBytes,
+  }) async => pending;
+
+  @override
+  Future<void> discard(File partFile) async {
+    discards++;
+    pending = null;
+  }
 
   @override
   Future<void> download({
@@ -231,7 +244,9 @@ class FakeProvider implements LocalAIProvider {
         yield GenerationChunk(reply[i]);
       }
       yield GenerationFinished(
-        _cancel ? GenerationStopReason.cancelled : GenerationStopReason.completed,
+        _cancel
+            ? GenerationStopReason.cancelled
+            : GenerationStopReason.completed,
       );
     } finally {
       _generating = false;

@@ -34,11 +34,18 @@ void main() {
     }
     final recent = await repo.recentMessages(s.id, limit: 4);
     expect(recent.map((m) => m.id), ['m6', 'm7', 'm8', 'm9']);
-    final older = await repo.messagesBefore(s.id, recent.first.createdAt, limit: 3);
+    final older = await repo.messagesBefore(
+      s.id,
+      recent.first.createdAt,
+      limit: 3,
+    );
     expect(older.map((m) => m.id), ['m3', 'm4', 'm5']);
     expect(await repo.countMessages(s.id), 10);
     final updated = await repo.getSession(s.id);
-    expect(updated!.updatedAt, DateTime(2026, 1, 1).add(const Duration(seconds: 9)));
+    expect(
+      updated!.updatedAt,
+      DateTime(2026, 1, 1).add(const Duration(seconds: 9)),
+    );
   });
 
   test('métricas e status sobrevivem ao banco', () async {
@@ -80,7 +87,10 @@ void main() {
   test('remover o registro do modelo não toca nas conversas', () async {
     final models = DriftModelRepository(db);
     await models.saveInstallation(
-      const ModelInstallation(modelId: 'gemma', status: InstallStatus.installed),
+      const ModelInstallation(
+        modelId: 'gemma',
+        status: InstallStatus.installed,
+      ),
     );
     final s = await repo.createSession(title: 'a', modelId: 'gemma');
     await repo.addMessage(msg(s.id, 1, MessageRole.user));

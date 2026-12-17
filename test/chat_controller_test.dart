@@ -55,24 +55,29 @@ void main() {
     await root.delete(recursive: true);
   });
 
-  test('primeiro envio cria a conversa, carrega o modelo e salva tudo',
-      () async {
-    await setup();
-    final chat = ChatController(repository: chats, runtime: runtime);
-    expect(await chat.send('Acordo numa cela escura.'), isTrue);
+  test(
+    'primeiro envio cria a conversa, carrega o modelo e salva tudo',
+    () async {
+      await setup();
+      final chat = ChatController(repository: chats, runtime: runtime);
+      expect(await chat.send('Acordo numa cela escura.'), isTrue);
 
-    expect(provider.loads, 1);
-    expect(chat.sessionId, isNotNull);
-    final saved = await chats.recentMessages(chat.sessionId!);
-    expect(saved.map((m) => m.role), [MessageRole.user, MessageRole.master]);
-    expect(saved.last.content, 'Olá, aventureiro.');
-    expect(saved.last.metrics!.chunkCount, 2);
-    final session = await chats.getSession(chat.sessionId!);
-    expect(session!.title, 'Acordo numa cela escura.');
-    expect(session.promptVersion, PromptRegistry.current.version);
-    expect(provider.requests.single.systemPrompt, PromptRegistry.current.text);
-    chat.dispose();
-  });
+      expect(provider.loads, 1);
+      expect(chat.sessionId, isNotNull);
+      final saved = await chats.recentMessages(chat.sessionId!);
+      expect(saved.map((m) => m.role), [MessageRole.user, MessageRole.master]);
+      expect(saved.last.content, 'Olá, aventureiro.');
+      expect(saved.last.metrics!.chunkCount, 2);
+      final session = await chats.getSession(chat.sessionId!);
+      expect(session!.title, 'Acordo numa cela escura.');
+      expect(session.promptVersion, PromptRegistry.current.version);
+      expect(
+        provider.requests.single.systemPrompt,
+        PromptRegistry.current.text,
+      );
+      chat.dispose();
+    },
+  );
 
   test('segundo envio leva o histórico anterior ao modelo', () async {
     await setup();
@@ -132,21 +137,23 @@ void main() {
     chat.dispose();
   });
 
-  test('falha do modelo mantém a mensagem do jogador e mostra o erro',
-      () async {
-    await setup();
-    provider.failWith = const AiProviderException(
-      AiErrorKind.outOfMemory,
-      'Sem memória',
-    );
-    final chat = ChatController(repository: chats, runtime: runtime);
-    await chat.send('olá');
-    expect(chat.error, 'Sem memória');
-    expect(chat.phase, ChatPhase.idle);
-    final saved = await chats.recentMessages(chat.sessionId!);
-    expect(saved.single.role, MessageRole.user);
-    chat.dispose();
-  });
+  test(
+    'falha do modelo mantém a mensagem do jogador e mostra o erro',
+    () async {
+      await setup();
+      provider.failWith = const AiProviderException(
+        AiErrorKind.outOfMemory,
+        'Sem memória',
+      );
+      final chat = ChatController(repository: chats, runtime: runtime);
+      await chat.send('olá');
+      expect(chat.error, 'Sem memória');
+      expect(chat.phase, ChatPhase.idle);
+      final saved = await chats.recentMessages(chat.sessionId!);
+      expect(saved.single.role, MessageRole.user);
+      chat.dispose();
+    },
+  );
 
   test('reabrir a conversa restaura o histórico', () async {
     await setup();

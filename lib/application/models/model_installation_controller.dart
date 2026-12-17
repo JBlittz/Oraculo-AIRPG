@@ -70,6 +70,9 @@ class ModelInstallationController extends ChangeNotifier {
   final Map<String, double?> _speed = {};
   final Map<String, DateTime> _lastPersist = {};
 
+  /// Modelos cujo download seguiu em segundo plano e deve ser reatado.
+  final Set<String> _resumeOnLaunch = {};
+
   /// Chamado antes de remover um modelo, para descarregá-lo da memória.
   Future<void> Function(AIModel model)? beforeRemove;
 
@@ -95,6 +98,20 @@ class ModelInstallationController extends ChangeNotifier {
 
   Future<int> usedBytesOf(AIModel model) => _storage.usedBytes(model);
 
+  Future<PendingDownload?> _pending(AIModel model) => _downloader.pendingFor(
+    _storage.partialFile(model),
+    expectedTotalBytes: model.artifact.sizeBytes,
+  );
+
+  /// Bytes já baixados: o arquivo parcial em disco ou o progresso de um
+  /// download nativo em segundo plano (que só vira arquivo ao terminar).
+  Future<int> _partialBytes(AIModel model) async {
+    final onDisk = await _storage.partialLength(model);
+    final pending = await _pending(model);
+    final native = pending?.receivedBytes ?? 0;
+    return onDisk > native ? onDisk : native;
+  }
+
   Future<StorageInfo?> storageInfo() => _device.storageFor(_storage.root.path);
 
   Future<MemoryInfo?> memoryInfo() => _device.memory();
@@ -107,11 +124,17 @@ class ModelInstallationController extends ChangeNotifier {
       _installs[model.id] = await _reconcile(model);
     }
     notifyListeners();
-    // Instalações que pararam entre a verificação e o registro.
     for (final model in _catalog) {
       final i = installationOf(model);
+      // Instalações que pararam entre a verificação e o registro.
       if (i.status == InstallStatus.installing && i.verifiedSha256 != null) {
         unawaited(_resumeInstalling(model));
+        continue;
+      }
+      // Downloads que seguiram em segundo plano com o app fechado: reata o
+      // que ainda corre e verifica o que já terminou.
+      if (_resumeOnLaunch.contains(model.id)) {
+        unawaited(startInstall(model));
       }
     }
   }
@@ -159,7 +182,16 @@ class ModelInstallationController extends ChangeNotifier {
       if (await partFile.exists()) await partFile.delete();
       await finalFile.rename(partFile.path);
     }
-    final partial = await _storage.partialLength(model);
+    final pending = await _pending(model);
+    final onDisk = await _storage.partialLength(model);
+    final partial = pending != null && pending.receivedBytes > onDisk
+        ? pending.receivedBytes
+        : onDisk;
+    // Em andamento no sistema, ou já completo mas ainda não verificado.
+    if ((pending != null && !pending.paused) ||
+        (onDisk == expected && onDisk > 0)) {
+      _resumeOnLaunch.add(model.id);
+    }
     final ModelInstallation result;
     if (partial > 0) {
       result = ModelInstallation(
@@ -188,7 +220,7 @@ class ModelInstallationController extends ChangeNotifier {
   // Download
 
   Future<DownloadPreflight> preflight(AIModel model) async {
-    final partial = await _storage.partialLength(model);
+    final partial = await _partialBytes(model);
     final remaining = (model.artifact.sizeBytes - partial).clamp(
       0,
       model.artifact.sizeBytes,
@@ -258,7 +290,7 @@ class ModelInstallationController extends ChangeNotifier {
         model,
         installationOf(model).copyWith(
           status: InstallStatus.downloading,
-          downloadedBytes: await _storage.partialLength(model),
+          downloadedBytes: await _partialBytes(model),
         ),
         persist: true,
       );
@@ -300,6 +332,7 @@ class ModelInstallationController extends ChangeNotifier {
       );
       if (digest != model.artifact.sha256) {
         await part.delete();
+        await _downloader.discard(part);
         await _update(
           model,
           ModelInstallation(
@@ -333,7 +366,7 @@ class ModelInstallationController extends ChangeNotifier {
       await part.rename(finalFile.path);
       await _completeInstall(model, finalFile);
     } on DownloadException catch (e) {
-      final partial = await _storage.partialLength(model);
+      final partial = await _partialBytes(model);
       if (e.kind == DownloadErrorKind.cancelled || cancellation.isCancelled) {
         await _update(
           model,
@@ -352,12 +385,13 @@ class ModelInstallationController extends ChangeNotifier {
       if (e.kind == DownloadErrorKind.sizeMismatch) {
         // Parcial inutilizável: descarta.
         if (await part.exists()) await part.delete();
+        await _downloader.discard(part);
       }
       await _update(
         model,
         installationOf(model).copyWith(
           status: InstallStatus.error,
-          downloadedBytes: await _storage.partialLength(model),
+          downloadedBytes: await _partialBytes(model),
           errorMessage: () => e.message,
           verifyProgress: () => null,
         ),
@@ -451,6 +485,7 @@ class ModelInstallationController extends ChangeNotifier {
       }
     }
     if (installationOf(model).isInstalled) return;
+    await _downloader.discard(_storage.partialFile(model));
     await _storage.deleteAll(model);
     await _update(
       model,
@@ -475,6 +510,7 @@ class ModelInstallationController extends ChangeNotifier {
     if (provider != null && path != null) {
       await provider.unregisterModelFile(model, path);
     }
+    await _downloader.discard(_storage.partialFile(model));
     await _storage.deleteAll(model);
     await _repository.deleteInstallation(model.id);
     _installs[model.id] = ModelInstallation(

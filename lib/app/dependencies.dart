@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../application/models/model_installation_controller.dart';
 import '../application/runtime/model_runtime_controller.dart';
@@ -7,8 +8,8 @@ import '../domain/repositories/chat_repository.dart';
 import '../infrastructure/ai/gemma_litert_provider.dart';
 import '../infrastructure/catalog/model_catalog.dart';
 import '../infrastructure/database/app_database.dart';
+import '../infrastructure/download/background_file_downloader.dart';
 import '../infrastructure/download/hugging_face_update_source.dart';
-import '../infrastructure/download/model_downloader.dart';
 import '../infrastructure/download/sha256_verifier.dart';
 import '../infrastructure/platform/device_resources_service.dart';
 import '../infrastructure/repositories/drift_chat_repository.dart';
@@ -41,7 +42,9 @@ class AppDependencies {
       catalog: ModelCatalog.all,
       repository: DriftModelRepository(db),
       storage: storage,
-      downloader: DioFileDownloader(),
+      downloader: BackgroundFileDownloader(
+        supportDirectory: await getApplicationSupportDirectory(),
+      ),
       hasher: const IsolateSha256Hasher(),
       device: const PlatformDeviceResources(),
       providers: providers,

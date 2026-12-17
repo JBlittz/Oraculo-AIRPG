@@ -62,6 +62,15 @@ class Cancellation {
   }
 }
 
+/// Download nativo que sobrevive ao fechamento do app e ainda não terminou.
+class PendingDownload {
+  const PendingDownload({required this.paused, required this.receivedBytes});
+
+  /// `true` se está pausado; `false` se em andamento (ou na fila).
+  final bool paused;
+  final int receivedBytes;
+}
+
 abstract interface class FileDownloader {
   /// Baixa [uri] para [partFile], retomando o que já existir quando possível.
   /// Lança [DownloadException].
@@ -72,6 +81,18 @@ abstract interface class FileDownloader {
     required Cancellation cancellation,
     void Function(DownloadProgress progress)? onProgress,
   });
+
+  /// Download pendente (em andamento ou pausado) associado a [partFile]
+  /// que não aparece como arquivo parcial no disco; nulo se não há nenhum.
+  /// Implementações que escrevem direto no [partFile] retornam nulo.
+  Future<PendingDownload?> pendingFor(
+    File partFile, {
+    required int expectedTotalBytes,
+  });
+
+  /// Cancela e esquece qualquer download associado a [partFile]
+  /// (não apaga o arquivo parcial em si).
+  Future<void> discard(File partFile);
 }
 
 abstract interface class FileHasher {

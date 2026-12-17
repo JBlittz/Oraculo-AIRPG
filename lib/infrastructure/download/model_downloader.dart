@@ -29,6 +29,15 @@ class DioFileDownloader implements FileDownloader {
   static const int _maxRedirects = 8;
 
   @override
+  Future<PendingDownload?> pendingFor(
+    File partFile, {
+    required int expectedTotalBytes,
+  }) async => null;
+
+  @override
+  Future<void> discard(File partFile) async {}
+
+  @override
   Future<void> download({
     required Uri uri,
     required File partFile,
