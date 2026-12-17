@@ -14,7 +14,7 @@ class AirpgApp extends StatelessWidget {
     return AppScope(
       deps: deps,
       child: MaterialApp(
-        title: 'Mestre',
+        title: 'Oráculo',
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(),
         darkTheme: buildAppTheme(),

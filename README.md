@@ -1,4 +1,4 @@
-# Mestre — RPG solo com IA local
+# Oráculo — RPG solo com IA local
 
 Aplicativo Flutter de RPG de mesa solo por texto em que um modelo de IA
 executado **no próprio aparelho** faz o papel de Mestre. Depois de instalado o

@@ -1,0 +1,25 @@
+# Oráculo — regras do projeto
+
+## Git / GitHub
+- **Somente a branch `master` existe no GitHub** e ela é a branch padrão.
+  Não criar nem enviar nenhuma outra branch (nada de `claude/...`, `feature/...`
+  ou similares). Commits vão direto para `master`; não abrir pull requests
+  sem o usuário pedir.
+- Todo push na `master` dispara o workflow `.github/workflows/build-apk.yml`,
+  que gera o APK. Rodar `flutter analyze` e `flutter test` antes de enviar.
+
+## Projeto
+- App Flutter chamado **Oráculo** (id do pacote `dev.jblittz.airpg`).
+- Etapa 1 (fundação + IA local + chat) concluída; Etapa 2 (motor de RPG) só
+  começa quando o usuário pedir. Detalhes em `README.md`.
+- Camadas: `domain` → `application` → `infrastructure` → `presentation`;
+  `app/` faz a composição. Só `infrastructure/ai/gemma_litert_provider.dart`
+  pode importar os pacotes de inferência (`flutter_edge_ai*`).
+- Código gerado do Drift (`*.g.dart`) fica versionado; regenerar com
+  `dart run build_runner build --delete-conflicting-outputs` ao mudar tabelas.
+- Flutter 3.50.3 (Material vem de `package:material_ui/material_ui.dart`).
+- Ícone: `assets/branding/icon.svg`. Os PNGs do Android/iOS foram gerados a
+  partir dele.
+- Android: `minSdk 30` e somente `arm64-v8a` (exigências do LiteRT-LM).
+- Textos da interface em português do Brasil. Não afirmar como verificado o
+  que não foi testado em aparelho.

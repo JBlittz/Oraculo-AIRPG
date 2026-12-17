@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Balão de fala com d20">
+  <title>Balão + d20</title>
+  <rect width="512" height="512" rx="112" fill="#14161C"/>
+  <g fill="none" stroke="#E0A458" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M136 124H376Q404 124 404 152V300Q404 328 376 328H266L190 396V328H136Q108 328 108 300V152Q108 124 136 124Z" fill="#E0A458" fill-opacity=".12"/>
+    <polygon points="256,158 318,194 318,258 256,294 194,258 194,194" stroke-width="12"/>
+    <polygon points="256,190 290,252 222,252" stroke-width="10"/>
+  </g>
+</svg>
