@@ -62,7 +62,7 @@ class ModelInstallationController extends ChangeNotifier {
   final FileDownloader _downloader;
   final FileHasher _hasher;
   final DeviceResources _device;
-  final Map<String, LocalAIProvider> _providers;
+  final Map<String, ModelFileRegistrar> _providers;
   final ModelUpdateSource? _updateSource;
 
   final Map<String, ModelInstallation> _installs = {};
@@ -88,6 +88,12 @@ class ModelInstallationController extends ChangeNotifier {
   List<AIModel> get installedModels => [
     for (final m in _catalog)
       if (installationOf(m).isInstalled) m,
+  ];
+
+  /// Modelos de texto instalados (os que podem ser o Mestre).
+  List<AIModel> get installedTextModels => [
+    for (final m in installedModels)
+      if (m.isText) m,
   ];
 
   /// Caminho do arquivo verificado, ou nulo se o modelo não está instalado.

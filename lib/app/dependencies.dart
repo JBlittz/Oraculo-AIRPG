@@ -6,6 +6,7 @@ import '../application/runtime/model_runtime_controller.dart';
 import '../domain/ai/local_ai_provider.dart';
 import '../domain/repositories/chat_repository.dart';
 import '../infrastructure/ai/gemma_litert_provider.dart';
+import '../infrastructure/ai/stored_file_registrar.dart';
 import '../infrastructure/catalog/model_catalog.dart';
 import '../infrastructure/database/app_database.dart';
 import '../infrastructure/download/background_file_downloader.dart';
@@ -47,7 +48,12 @@ class AppDependencies {
       ),
       hasher: const IsolateSha256Hasher(),
       device: const PlatformDeviceResources(),
-      providers: providers,
+      providers: {
+        ...providers,
+        ModelCatalog.imageRuntime: const StoredFileRegistrar(
+          ModelCatalog.imageRuntime,
+        ),
+      },
       updateSource: HuggingFaceUpdateSource(),
     );
     final runtime = ModelRuntimeController(

@@ -12,6 +12,9 @@
 - App Flutter chamado **Oráculo** (id do pacote `dev.jblittz.airpg`).
 - Etapa 1 (fundação + IA local + chat) concluída; Etapa 2 (motor de RPG) só
   começa quando o usuário pedir. Detalhes em `README.md`.
+- Download dos modelos: `background_downloader` (segundo plano, notificação);
+  o manifesto Android declara os serviços/permissões dele. Modelos têm
+  `kind` texto/imagem; só os de texto podem ser o Mestre.
 - Camadas: `domain` → `application` → `infrastructure` → `presentation`;
   `app/` faz a composição. Só `infrastructure/ai/gemma_litert_provider.dart`
   pode importar os pacotes de inferência (`flutter_edge_ai*`).

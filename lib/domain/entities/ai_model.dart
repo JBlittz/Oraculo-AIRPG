@@ -1,3 +1,5 @@
+enum ModelKind { text, image }
+
 /// Descritor de um modelo de IA local disponível no catálogo do aplicativo.
 ///
 /// É independente do runtime: o campo [runtimeId] indica qual implementação de
@@ -18,6 +20,12 @@ class AIModel {
     required this.runtimeModelType,
     required this.defaultContextTokens,
     this.recommended = false,
+    this.kind = ModelKind.text,
+    this.minRecommendedRamGb,
+    this.speedEstimate,
+    this.comparison,
+    this.caveat,
+    this.maxContextTokens,
   });
 
   final String id;
@@ -39,6 +47,25 @@ class AIModel {
   /// Janela de contexto inicial sugerida (tokens).
   final int defaultContextTokens;
   final bool recommended;
+  final ModelKind kind;
+
+  /// RAM física mínima recomendada no aparelho, em GB. **Estimativa do
+  /// projeto** (não medida em aparelho): a UI sempre a rotula como tal.
+  final int? minRecommendedRamGb;
+
+  /// Estimativa de velocidade relativa, em texto. Também é inferência.
+  final String? speedEstimate;
+
+  /// Descrição comparativa curta ("a mais X dos modelos, ideal para Y").
+  final String? comparison;
+
+  /// Aviso importante sobre o modelo (limitações conhecidas), se houver.
+  final String? caveat;
+
+  /// Teto de contexto suportado pelo arquivo, quando menor que o padrão.
+  final int? maxContextTokens;
+
+  bool get isText => kind == ModelKind.text;
 
   /// Margem de espaço livre exigida além do arquivo (temporários do runtime,
   /// caches de GPU e o banco de dados). Valor conservador escolhido pelo app,

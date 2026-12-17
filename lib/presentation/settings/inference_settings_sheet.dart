@@ -118,18 +118,10 @@ class _InferenceSettingsSheetState extends State<_InferenceSettingsSheet> {
                     setState(() => _s = _s.copyWith(maxOutputTokens: v)),
               ),
             ],
-            const _Label('Janela de contexto (tokens)'),
-            _Choice<int>(
-              options: caps.contextTokenOptions,
-              value: _s.contextTokens,
-              label: (v) => '$v',
-              onChanged: (v) =>
-                  setState(() => _s = _s.copyWith(contextTokens: v)),
-            ),
             const Padding(
-              padding: EdgeInsets.only(top: 6),
+              padding: EdgeInsets.only(top: 12),
               child: Text(
-                'Inclui instruções, histórico e resposta. Janelas maiores lembram mais da conversa, mas usam mais memória e ficam mais lentas. 8192 ainda não foi testado no aparelho de referência.',
+                'A janela de contexto é definida pelo modo Lento/Normal/Rápido em Configurações.',
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
               ),
             ),
@@ -166,7 +158,12 @@ class _InferenceSettingsSheetState extends State<_InferenceSettingsSheet> {
                 TextButton(
                   onPressed: _saving
                       ? null
-                      : () => setState(() => _s = const InferenceSettings()),
+                      : () => setState(
+                          () => _s = InferenceSettings(
+                            performanceMode: _s.performanceMode,
+                            contextCap: _s.contextCap,
+                          ),
+                        ),
                   child: const Text('Restaurar padrões'),
                 ),
                 const Spacer(),

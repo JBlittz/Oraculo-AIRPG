@@ -138,14 +138,9 @@ class AiProviderException implements Exception {
 
 /// Abstração do runtime local. A interface e os casos de uso dependem apenas
 /// deste contrato; nenhuma outra camada importa o pacote de inferência.
-abstract interface class LocalAIProvider {
+abstract interface class ModelFileRegistrar {
   /// Identificador do runtime (casa com `AIModel.runtimeId`).
   String get runtimeId;
-
-  InferenceCapabilities get capabilities;
-
-  RuntimeState get state;
-  Stream<RuntimeState> get stateChanges;
 
   /// Prepara o runtime para usar o arquivo já baixado e verificado.
   /// Não carrega o modelo na memória.
@@ -154,6 +149,16 @@ abstract interface class LocalAIProvider {
   /// Remove o registro do arquivo no runtime (o arquivo é apagado por quem
   /// chamou). Descarrega o modelo antes, se estiver carregado.
   Future<void> unregisterModelFile(AIModel model, String filePath);
+}
+
+abstract interface class LocalAIProvider implements ModelFileRegistrar {
+  @override
+  String get runtimeId;
+
+  InferenceCapabilities get capabilities;
+
+  RuntimeState get state;
+  Stream<RuntimeState> get stateChanges;
 
   Future<void> load(ModelLoadRequest request);
   Future<void> unload();

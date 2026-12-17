@@ -18,8 +18,8 @@ class ModelRuntimeController extends ChangeNotifier {
     required this._providers,
     required this._installations,
     required this._settingsRepository,
-    this.idleTimeout = const Duration(minutes: 10),
-    this.backgroundTimeout = const Duration(minutes: 3),
+    this.idleTimeoutOverride,
+    this.backgroundTimeoutOverride,
   }) {
     for (final p in _providers.values) {
       _subs.add(p.stateChanges.listen((_) => _onProviderState()));
@@ -33,8 +33,15 @@ class ModelRuntimeController extends ChangeNotifier {
   final Map<String, LocalAIProvider> _providers;
   final ModelInstallationController _installations;
   final SettingsRepository _settingsRepository;
-  final Duration idleTimeout;
-  final Duration backgroundTimeout;
+
+  /// Substituem os tempos do modo de desempenho (usado em testes).
+  final Duration? idleTimeoutOverride;
+  final Duration? backgroundTimeoutOverride;
+
+  Duration get idleTimeout =>
+      idleTimeoutOverride ?? _settings.performanceMode.idleTimeout;
+  Duration get backgroundTimeout =>
+      backgroundTimeoutOverride ?? _settings.performanceMode.backgroundTimeout;
 
   final List<StreamSubscription<RuntimeState>> _subs = [];
   AppLifecycleListener? _lifecycle;
@@ -45,11 +52,13 @@ class ModelRuntimeController extends ChangeNotifier {
   String? _selectedModelId;
   Future<void>? _loading;
 
-  InferenceSettings get settings => _settings;
+  /// Configurações efetivas: o teto de contexto do modelo ativo já aplicado.
+  InferenceSettings get settings =>
+      _settings.copyWith(contextCap: () => selectedModel?.maxContextTokens);
 
   /// Modelo escolhido para conversar (o recomendado, se nenhum foi escolhido).
   AIModel? get selectedModel {
-    final installed = _installations.installedModels;
+    final installed = _installations.installedTextModels;
     for (final m in installed) {
       if (m.id == _selectedModelId) return m;
     }
@@ -104,7 +113,7 @@ class ModelRuntimeController extends ChangeNotifier {
     if (model == null) {
       throw const AiProviderException(
         AiErrorKind.notInstalled,
-        'Nenhum modelo instalado. Baixe o Gemma 4 E4B na tela de modelos.',
+        'Nenhum modelo de texto instalado. Baixe um na tela de modelos.',
       );
     }
     final path = _installations.installedPathOf(model);
@@ -116,7 +125,7 @@ class ModelRuntimeController extends ChangeNotifier {
     }
     final provider = providerFor(model)!;
     await provider.load(
-      ModelLoadRequest(model: model, filePath: path, settings: _settings),
+      ModelLoadRequest(model: model, filePath: path, settings: settings),
     );
     touch();
   }
@@ -127,7 +136,7 @@ class ModelRuntimeController extends ChangeNotifier {
   }
 
   Future<void> updateSettings(InferenceSettings next) async {
-    final reload = state.isReady && next.requiresReloadComparedTo(_settings);
+    final reload = state.isReady && next.requiresReloadComparedTo(settings);
     _settings = next;
     await _settingsRepository.saveInferenceSettings(next);
     notifyListeners();

@@ -21,6 +21,7 @@ class GemmaLiteRtProvider implements LocalAIProvider {
 
   bool _initialized = false;
   InferenceModel? _model;
+  AIModel? _loadedModel;
   InferenceChat? _chat;
   _ChatKey? _chatKey;
 
@@ -127,6 +128,7 @@ class GemmaLiteRtProvider implements LocalAIProvider {
         maxConcurrentSessions: 1,
       );
       _model = model;
+      _loadedModel = request.model;
       watch.stop();
       _emit(
         RuntimeState(
@@ -139,6 +141,7 @@ class GemmaLiteRtProvider implements LocalAIProvider {
       );
     } catch (e) {
       _model = null;
+      _loadedModel = null;
       final err = _mapLoadError(e);
       _emit(
         RuntimeState(
@@ -161,6 +164,7 @@ class GemmaLiteRtProvider implements LocalAIProvider {
     );
     await _closeChat();
     _model = null;
+    _loadedModel = null;
     try {
       await model?.close();
     } catch (_) {}
@@ -305,7 +309,9 @@ class GemmaLiteRtProvider implements LocalAIProvider {
       topP: s.topP,
       // Semente variável: sem ela o runtime repete a primeira amostragem.
       randomSeed: DateTime.now().microsecondsSinceEpoch & 0x7fffffff,
-      modelType: ModelType.gemma4,
+      modelType: _loadedModel == null
+          ? ModelType.gemma4
+          : _modelType(_loadedModel!),
       enableThinking: false,
     );
     if (history.isNotEmpty) {
@@ -338,6 +344,7 @@ class GemmaLiteRtProvider implements LocalAIProvider {
       switch (model.runtimeModelType) {
         'gemma4' => ModelType.gemma4,
         'gemmaIt' => ModelType.gemmaIt,
+        'qwen3' => ModelType.qwen3,
         _ => ModelType.general,
       };
 

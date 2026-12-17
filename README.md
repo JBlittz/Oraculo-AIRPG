@@ -14,9 +14,10 @@ para serviços externos.
 |---|---|---|
 | Flutter / Dart | 3.50.3 / 3.14.3 | Nesta versão o Material vem do pacote `material_ui` |
 | Runtime de IA | LiteRT-LM via `flutter_edge_ai` 2.9.3 + `flutter_edge_ai_litertlm` 1.24.1 | `flutter_gemma` está **descontinuado** no pub.dev e foi substituído por `flutter_edge_ai` (mesmo mantenedor) |
-| Modelo | Gemma 4 E4B Instruct, `gemma-4-E4B-it.litertlm` | Baixado dentro do app, nunca incluído no APK |
+| Modelos de texto | Gemma 4 E2B (leve), Gemma 4 E4B (padrão), Qwen3 8B INT4 (pesado) | Baixados dentro do app, nunca incluídos no APK; só um é o Mestre por vez, os três podem estar no disco |
+| Modelo de imagem | SDXS-512 Q8_0 (GGUF, 683 MB), opcional | Só baixa/verifica/remove; **a geração de imagens ainda não está ligada** (ver abaixo) |
 | Banco | SQLite via Drift | Conversas, mensagens, estado de instalação, configurações |
-| Download | Dio | Retomada com `Range`, redirecionamento manual, verificação SHA-256 |
+| Download | `background_downloader` 9.8 | Segue em segundo plano com notificação de progresso, retoma após fechar o app, verificação SHA-256 do app. `DioFileDownloader` continua no código (primeiro plano, testado com servidor local) mas não é mais usado |
 
 ## Arquitetura
 
@@ -24,7 +25,7 @@ para serviços externos.
 lib/
   domain/          entidades, contratos de repositório, LocalAIProvider, serviços (interfaces)
   application/     casos de uso: instalação de modelos, runtime, chat, prompts versionados
-  infrastructure/  Drift, Dio, SHA-256 em isolate, canal nativo, GemmaLiteRtProvider, catálogo
+  infrastructure/  Drift, background_downloader, Dio (checagem de atualização), SHA-256 em isolate, canal nativo, GemmaLiteRtProvider, catálogo
   presentation/    páginas e widgets
   app/             composição (injeção de dependências) e tema
 ```
@@ -41,8 +42,12 @@ lib/
 
 1. O usuário confirma o download (nada é baixado automaticamente).
 2. Verificação de espaço livre (arquivo restante + 1 GiB de margem).
-3. Download para `models/<id>/<arquivo>.part` no diretório privado do app
-   (Application Support; no Android, `files/`, sem permissão de armazenamento).
+3. Download em segundo plano para `models/<id>/<arquivo>.part` no diretório
+   privado do app (Application Support; no Android, `files/`, sem permissão de
+   armazenamento). Enquanto baixa, a biblioteca usa um temporário e o arquivo
+   só aparece em `.part` ao terminar; ao reabrir o app, o app reata o que
+   ainda corre, verifica o que já terminou e mostra o progresso do que está
+   pausado. O Android pede a permissão de notificações (Android 13+).
 4. SHA-256 calculado em isolate e comparado ao do catálogo.
 5. O hash verificado é gravado **antes** de o arquivo ganhar o nome final.
 6. Registro no runtime (`installModel(...).fromFile(path)`).
@@ -63,8 +68,9 @@ arquivos de modelo ficam fora do backup (regras no manifesto Android;
   A contagem de tokens é **estimada** (3 caracteres/token), pois o runtime não
   expõe tokenizador; se falhar, o provider recebe `ContextLimitException` e
   recorta mais.
-- O modelo é carregado sob demanda e liberado após 10 min ocioso ou 3 min em
-  segundo plano, além do botão manual.
+- O modelo é carregado sob demanda e liberado conforme o modo de desempenho
+  (Lento 2 min / 30 s, Normal 10 min / 3 min, Rápido 30 min / 10 min, ocioso /
+  em segundo plano), além do botão manual.
 - Métricas por resposta (tempo até o primeiro fragmento, duração,
   fragmentos/s, backend) ficam salvas e aparecem ao pressionar e segurar a
   mensagem. "Fragmento" é o que o streaming entrega; **não é garantido** que
@@ -73,9 +79,46 @@ arquivos de modelo ficam fora do backup (regras no manifesto Android;
 ### Parâmetros de inferência
 
 Temperatura, top-K, top-P (ou "padrão do modelo"), limite de tokens por
-resposta (padrão 768), janela de contexto (padrão 4096; opções 2048/4096/8192)
-e processador (GPU→CPU automático ou só CPU). No LiteRT-LM `maxTokens` é a
-janela inteira; o limite da resposta é `maxOutputTokens`.
+resposta (padrão 768) e processador (GPU→CPU automático ou só CPU). No
+LiteRT-LM `maxTokens` é a janela inteira; o limite da resposta é
+`maxOutputTokens`.
+
+### Modo de desempenho (Configurações → Lento | Normal | Rápido)
+
+Define a janela de contexto (2048 / 4096 / 8192) e por quanto tempo o modelo
+fica na memória sem uso. O botão "?" explica o efeito. Os efeitos em CPU, RAM,
+temperatura e bateria são **[Inferência]**, não foram medidos. O Qwen3 8B tem
+teto de contexto de 2048 (informado pela página do modelo).
+
+## Os três modelos de texto e o de imagem
+
+| Modelo | Tamanho | vs. E4B | Licença | RAM mín. recomendada* |
+|---|---|---|---|---|
+| Gemma 4 E2B (`gemma-4-e2b-it`) | 2,59 GB | −29% | Apache 2.0 | 6 GB |
+| Gemma 4 E4B (`gemma-4-e4b-it`, padrão) | 3,66 GB | — | Apache 2.0 | 8 GB |
+| Qwen3 8B INT4 (`qwen3-8b-int4`) | 4,89 GB | +34% | Apache 2.0 | 12 GB |
+| SDXS-512 Q8_0 (imagem) | 0,68 GB | −81% | OpenRAIL++ | 6 GB |
+
+\* **[Inferência]** do projeto, não medida em aparelho. As velocidades
+relativas exibidas no app (≈1,4× e ≈0,75×) são só a razão entre os tamanhos de
+arquivo.
+
+- E2B: revisão, tamanho e SHA-256 iguais aos do catálogo do pacote
+  `flutter_edge_ai_litertlm` (teste compara).
+- Qwen3 8B: dados lidos da API do Hugging Face (repositório
+  `litert-community/Qwen3-8B`, `gated: false`, `apache-2.0`, revisão
+  `0c83ba17…`). **Risco conhecido:** a página do modelo avisa que, desde o
+  LiteRT-LM 0.18, o modelo de conversa dos arquivos dessa origem lê só texto
+  e renderiza a mensagem do usuário vazia (resposta fora do assunto), e o
+  pacote `flutter_edge_ai_litertlm` bloqueia o Qwen3 0.6B da mesma origem por
+  isso. **Não sei se o 8B é afetado com o runtime do app**; está marcado como
+  experimental. Alternativas fora da faixa pedida: Gemma 3n E4B (4,92 GB)
+  exige login e aceite de termos no Hugging Face; Gemma 4 12B é 70–88% maior.
+- SDXS-512: dados da API do Hugging Face (`concedo/sdxs-512-tinySDdistilled-GGUF`).
+  **O app só baixa, verifica e remove este arquivo.** A geração de imagens
+  (engine `flutter_edge_ai_llama`, stable-diffusion.cpp, +~51 MB no APK) não
+  foi ligada: não sei se este GGUF roda sozinho nessa biblioteca, e o gatilho
+  (foto da ficha, com ícone SVG de reserva) pertence à Etapa 2.
 
 ## O modelo: o que foi verificado
 
@@ -119,9 +162,12 @@ flutter run            # Android arm64, minSdk 30
 ## O que ainda não foi verificado
 
 - **Nenhuma build Android ou iOS foi feita** (o ambiente não tem Android SDK
-  nem Xcode). O código Dart passa no `flutter analyze` e em 36 testes; o código
+  nem Xcode). O código Dart passa no `flutter analyze` e nos testes; o código
   Kotlin/Swift do canal `airpg/device` não foi compilado.
-- O carregamento real do Gemma 4 E4B, o desempenho e o consumo de memória no
+- O download em segundo plano (notificação, retomada após o sistema matar o
+  app, pausa — que depende de o servidor aceitar `Range`/ETag) só foi
+  compilado no CI; não foi testado em aparelho.
+- O carregamento real dos três modelos de texto, o desempenho e o consumo de memória no
   POCO F8 Pro ainda não foram medidos.
 - O comportamento narrativo do prompt v1 com o Gemma ainda não foi testado.
 

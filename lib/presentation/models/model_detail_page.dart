@@ -34,6 +34,15 @@ class _ModelDetailPageState extends State<ModelDetailPage> {
 
   AIModel get model => widget.model;
 
+  /// A RAM informada pelo sistema fica abaixo da anunciada (reservas do
+  /// kernel); 85% da recomendação evita avisar à toa em um aparelho de 8 GB.
+  bool get _belowRecommendedRam {
+    final min = model.minRecommendedRamGb;
+    final mem = _memory;
+    if (min == null || mem == null) return false;
+    return mem.totalPhysicalBytes < min * 0.85 * 1000 * 1000 * 1000;
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -79,6 +88,54 @@ class _ModelDetailPageState extends State<ModelDetailPage> {
                 deps: deps,
                 onAction: _refreshDevice,
               ),
+              if (model.minRecommendedRamGb != null ||
+                  model.comparison != null) ...[
+                const SectionLabel('Avaliação do projeto [Inferência]'),
+                if (model.minRecommendedRamGb != null)
+                  InfoRow(
+                    label: 'RAM mínima recomendada',
+                    value:
+                        '${model.minRecommendedRamGb} GB — estimativa, não medida em aparelho',
+                    valueColor: _belowRecommendedRam ? AppColors.warning : null,
+                  ),
+                if (_belowRecommendedRam)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+                    child: Text(
+                      'Este aparelho tem menos RAM que a recomendada: o '
+                      'modelo pode carregar devagar ou não carregar.',
+                      style: TextStyle(color: AppColors.warning, fontSize: 12),
+                    ),
+                  ),
+                if (model.speedEstimate != null)
+                  InfoRow(label: 'Velocidade', value: model.speedEstimate!),
+                if (model.comparison != null)
+                  InfoRow(label: 'Em comparação', value: model.comparison!),
+                if (model.caveat != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                    child: Text(
+                      model.caveat!,
+                      style: const TextStyle(
+                        color: AppColors.warning,
+                        fontSize: 13,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(20, 0, 20, 0),
+                  child: Text(
+                    'Estes valores são estimativas feitas pelo projeto a '
+                    'partir dos tamanhos dos arquivos e da documentação das '
+                    'origens. Nada disso foi medido em um aparelho.',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ],
               const SectionLabel('Informações'),
               InfoRow(label: 'Nome', value: model.displayName),
               InfoRow(label: 'Fabricante', value: model.vendor),
@@ -210,11 +267,11 @@ class _ModelDetailPageState extends State<ModelDetailPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Remover modelo?'),
+        title: Text('Remover ${model.displayName}?'),
         content: Text(
           'O arquivo de ${formatBytes(model.artifact.sizeBytes)} será apagado. '
           'Suas conversas continuam salvas, mas você precisará baixar o modelo '
-          'de novo para continuar jogando.',
+          'de novo para usá-lo.',
         ),
         actions: [
           TextButton(
@@ -396,7 +453,16 @@ class _StatusBlock extends StatelessWidget {
       case InstallStatus.installing:
         break;
       case InstallStatus.installed:
-        if (!selected) {
+        if (!model.isText) {
+          children.addAll(const [
+            SizedBox(height: 8),
+            Text(
+              'Usado só quando você pedir uma imagem (a geração a partir da '
+              'ficha do personagem chega na Etapa 2).',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            ),
+          ]);
+        } else if (!selected) {
           actions.add(
             FilledButton(
               onPressed: () => runtime.selectModel(model),
@@ -524,9 +590,11 @@ class _DownloadConfirmDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = pre.model;
     final resuming = pre.remainingBytes < m.artifact.sizeBytes;
+    final minRam = m.minRecommendedRamGb;
     final lowRam =
+        minRam != null &&
         pre.memory != null &&
-        pre.memory!.totalPhysicalBytes < 8 * 1000 * 1000 * 1000;
+        pre.memory!.totalPhysicalBytes < minRam * 0.85 * 1000 * 1000 * 1000;
     return AlertDialog(
       title: Text(resuming ? 'Retomar download?' : 'Baixar ${m.displayName}?'),
       content: SingleChildScrollView(
@@ -560,13 +628,13 @@ class _DownloadConfirmDialog extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Recomendamos usar Wi-Fi. Mantenha o app aberto durante o download; se ele for interrompido, você pode retomá-lo depois.',
+              'Recomendamos usar Wi-Fi. O download continua em segundo plano, com uma notificação de progresso; se for interrompido, você pode retomá-lo depois.',
               style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
             ),
             if (lowRam) ...[
               const SizedBox(height: 8),
               Text(
-                'Este aparelho tem ${formatBytes(pre.memory!.totalPhysicalBytes)} de RAM física. O modelo pode carregar devagar ou não carregar.',
+                'Este aparelho tem ${formatBytes(pre.memory!.totalPhysicalBytes)} de RAM física e a recomendada é $minRam GB. O modelo pode carregar devagar ou não carregar.',
                 style: const TextStyle(color: AppColors.warning, fontSize: 13),
               ),
             ],

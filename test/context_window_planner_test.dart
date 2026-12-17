@@ -14,7 +14,10 @@ ChatMessage _m(MessageRole r, String text, int i) => ChatMessage(
 
 void main() {
   const planner = ContextWindowPlanner();
-  const settings = InferenceSettings(contextTokens: 2048, maxOutputTokens: 512);
+  const settings = InferenceSettings(
+    performanceMode: PerformanceMode.slow,
+    maxOutputTokens: 512,
+  );
 
   test('mantém tudo quando cabe, começando pelo jogador', () {
     final msgs = [
