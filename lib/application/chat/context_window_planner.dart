@@ -14,7 +14,13 @@ class ContextWindowPlanner {
     this.charsPerToken = 3.0,
     this.prefillReserveTokens = 128,
     this.perTurnOverheadTokens = 8,
+    this.trimTarget = 0.6,
   });
+
+  /// Quando o histórico não cabe, o corte deixa só esta fração do orçamento
+  /// para o histórico. Assim o chat do runtime (que precisa ser reconstruído
+  /// a cada corte) é refeito de tempos em tempos, e não a cada mensagem.
+  final double trimTarget;
 
   final double charsPerToken;
 
@@ -47,53 +53,91 @@ class ContextWindowPlanner {
     required List<ChatMessage> previous,
     required String userMessage,
     required InferenceSettings settings,
+  }) => planWindow(
+    systemPrompt: systemPrompt,
+    previous: previous,
+    userMessage: userMessage,
+    settings: settings,
+  ).turns;
+
+  /// Como [plan], informando também a partir de qual mensagem de [previous]
+  /// o histórico enviado começa (`firstIndex`), para o chamador não reavaliar
+  /// mensagens que já saíram da janela.
+  ContextPlan planWindow({
+    required String systemPrompt,
+    required List<ChatMessage> previous,
+    required String userMessage,
+    required InferenceSettings settings,
   }) {
-    var budget = historyBudget(
+    final budget = historyBudget(
       systemPrompt: systemPrompt,
       userMessage: userMessage,
       settings: settings,
     );
-    if (budget <= 0) return const [];
+    if (budget <= 0) return ContextPlan(const [], previous.length);
 
-    final turns = _mergeConsecutive(previous);
-    final selected = <ConversationTurn>[];
+    final turns = _merge(previous);
+    final total = turns.fold<int>(0, (a, t) => a + estimateTokens(t.text));
+    // Cabe tudo: envia tudo. Senão, corta até a meta, deixando folga.
+    var remaining = total <= budget ? budget : (budget * trimTarget).floor();
+    var start = turns.length;
     for (var i = turns.length - 1; i >= 0; i--) {
       final cost = estimateTokens(turns[i].text);
-      if (cost > budget) break;
-      budget -= cost;
-      selected.add(turns[i]);
+      if (cost > remaining) break;
+      remaining -= cost;
+      start = i;
     }
-    var result = selected.reversed.toList();
     // O histórico deve começar por uma fala do jogador.
-    while (result.isNotEmpty && result.first.role != TurnRole.user) {
-      result = result.sublist(1);
+    while (start < turns.length && turns[start].role != TurnRole.user) {
+      start++;
     }
+    var end = turns.length;
     // E terminar com o Mestre, já que a próxima entrada é do jogador.
-    if (result.isNotEmpty && result.last.role == TurnRole.user) {
-      result = result.sublist(0, result.length - 1);
-    }
-    return result;
+    if (end > start && turns[end - 1].role == TurnRole.user) end--;
+    final chosen = turns.sublist(start, end);
+    return ContextPlan([
+      for (final t in chosen) ConversationTurn(t.role, t.text),
+    ], start < turns.length ? turns[start].firstIndex : previous.length);
   }
 
   /// Junta mensagens seguidas do mesmo papel (por exemplo, quando uma geração
   /// falhou e o jogador escreveu de novo), mantendo a alternância.
-  static List<ConversationTurn> _mergeConsecutive(List<ChatMessage> messages) {
-    final out = <ConversationTurn>[];
-    for (final m in messages) {
-      final text = m.content.trim();
+  static List<_Turn> _merge(List<ChatMessage> messages) {
+    final out = <_Turn>[];
+    for (var i = 0; i < messages.length; i++) {
+      final text = messages[i].content.trim();
       if (text.isEmpty) continue;
-      final role = m.role == MessageRole.user
+      final role = messages[i].role == MessageRole.user
           ? TurnRole.user
           : TurnRole.assistant;
       if (out.isNotEmpty && out.last.role == role) {
-        out[out.length - 1] = ConversationTurn(
+        out[out.length - 1] = _Turn(
           role,
           '${out.last.text}\n\n$text',
+          out.last.firstIndex,
         );
       } else {
-        out.add(ConversationTurn(role, text));
+        out.add(_Turn(role, text, i));
       }
     }
     return out;
   }
+}
+
+class ContextPlan {
+  const ContextPlan(this.turns, this.firstIndex);
+
+  final List<ConversationTurn> turns;
+
+  /// Índice, em `previous`, da primeira mensagem enviada (ou o tamanho de
+  /// `previous` se nenhuma coube).
+  final int firstIndex;
+}
+
+class _Turn {
+  const _Turn(this.role, this.text, this.firstIndex);
+
+  final TurnRole role;
+  final String text;
+  final int firstIndex;
 }

@@ -17,13 +17,29 @@ void main() {
       expect(
         const InferenceSettings(performanceMode: PerformanceMode.slow)
             .contextTokens,
-        2048,
+        4096,
       );
-      expect(const InferenceSettings().contextTokens, 4096);
+      expect(const InferenceSettings().contextTokens, 8192);
       expect(
         const InferenceSettings(performanceMode: PerformanceMode.fast)
             .contextTokens,
-        8192,
+        16384,
+      );
+    });
+
+    test('contexto personalizado vale mais que o modo, com teto e mínimo', () {
+      const custom = InferenceSettings(customContextTokens: 24000);
+      expect(custom.contextTokens, 24000);
+      expect(custom.copyWith(contextCap: () => 2048).contextTokens, 2048);
+      expect(
+        const InferenceSettings(customContextTokens: 10).contextTokens,
+        InferenceSettings.minContextTokens,
+      );
+      final back = InferenceSettings.fromJson(custom.toJson());
+      expect(back.customContextTokens, 24000);
+      expect(
+        custom.requiresReloadComparedTo(const InferenceSettings()),
+        isTrue,
       );
     });
 
@@ -35,9 +51,9 @@ void main() {
       expect(fast.contextTokens, 2048);
       const slow = InferenceSettings(
         performanceMode: PerformanceMode.slow,
-        contextCap: 4096,
+        contextCap: 8192,
       );
-      expect(slow.contextTokens, 2048);
+      expect(slow.contextTokens, 4096);
     });
 
     test('trocar o modo exige recarregar; o teto não é salvo', () {

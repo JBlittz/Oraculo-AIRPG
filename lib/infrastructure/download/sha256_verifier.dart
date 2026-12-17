@@ -22,9 +22,7 @@ class IsolateSha256Hasher implements FileHasher {
       if (message is int && total > 0) onProgress?.call(message / total);
     });
     try {
-      final sendPort = port.sendPort;
-      final path = file.path;
-      final digest = await Isolate.run(() => _hash(path, sendPort));
+      final digest = await _hashInIsolate(file.path, port.sendPort);
       onProgress?.call(1);
       return digest;
     } finally {
@@ -32,6 +30,13 @@ class IsolateSha256Hasher implements FileHasher {
       port.close();
     }
   }
+
+  /// Isolada em função estática de propósito: o closure de `Isolate.run`
+  /// captura o contexto inteiro onde nasce. Se fosse criado em [sha256], levaria
+  /// junto o `onProgress` (e, por ele, o controlador e seus `Timer`s), que não
+  /// podem ser enviados a outro isolate.
+  static Future<String> _hashInIsolate(String path, SendPort progress) =>
+      Isolate.run(() => _hash(path, progress));
 
   static Future<String> _hash(String path, SendPort progress) async {
     final sink = _DigestSink();

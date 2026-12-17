@@ -37,6 +37,20 @@ class ChatMessages extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+@DataClassName('MemoryNoteRow')
+@TableIndex(name: 'idx_memory_session_time', columns: {#sessionId, #createdAt})
+class MemoryNotes extends Table {
+  TextColumn get id => text()();
+  TextColumn get sessionId =>
+      text().references(ChatSessions, #id, onDelete: KeyAction.cascade)();
+  TextColumn get body => text()();
+  TextColumn get source => text().withDefault(const Constant('ai'))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 @DataClassName('InstallationRow')
 class ModelInstallations extends Table {
   TextColumn get modelId => text()();
@@ -64,17 +78,29 @@ class AppSettings extends Table {
 }
 
 @DriftDatabase(
-  tables: [ChatSessions, ChatMessages, ModelInstallations, AppSettings],
+  tables: [
+    ChatSessions,
+    ChatMessages,
+    MemoryNotes,
+    ModelInstallations,
+    AppSettings,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'airpg'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(memoryNotes);
+        await m.createIndex(idxMemorySessionTime);
+      }
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },

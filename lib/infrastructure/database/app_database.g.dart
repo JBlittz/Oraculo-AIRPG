@@ -991,6 +991,365 @@ class ChatMessagesCompanion extends UpdateCompanion<MessageRow> {
   }
 }
 
+class $MemoryNotesTable extends MemoryNotes
+    with TableInfo<$MemoryNotesTable, MemoryNoteRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MemoryNotesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
+    'sessionId',
+  );
+  @override
+  late final GeneratedColumn<String> sessionId = GeneratedColumn<String>(
+    'session_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES chat_sessions (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('ai'),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    sessionId,
+    body,
+    source,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'memory_notes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MemoryNoteRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('session_id')) {
+      context.handle(
+        _sessionIdMeta,
+        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sessionIdMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MemoryNoteRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MemoryNoteRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      sessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_id'],
+      )!,
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $MemoryNotesTable createAlias(String alias) {
+    return $MemoryNotesTable(attachedDatabase, alias);
+  }
+}
+
+class MemoryNoteRow extends DataClass implements Insertable<MemoryNoteRow> {
+  final String id;
+  final String sessionId;
+  final String body;
+  final String source;
+  final DateTime createdAt;
+  const MemoryNoteRow({
+    required this.id,
+    required this.sessionId,
+    required this.body,
+    required this.source,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['session_id'] = Variable<String>(sessionId);
+    map['body'] = Variable<String>(body);
+    map['source'] = Variable<String>(source);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  MemoryNotesCompanion toCompanion(bool nullToAbsent) {
+    return MemoryNotesCompanion(
+      id: Value(id),
+      sessionId: Value(sessionId),
+      body: Value(body),
+      source: Value(source),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory MemoryNoteRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MemoryNoteRow(
+      id: serializer.fromJson<String>(json['id']),
+      sessionId: serializer.fromJson<String>(json['sessionId']),
+      body: serializer.fromJson<String>(json['body']),
+      source: serializer.fromJson<String>(json['source']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'sessionId': serializer.toJson<String>(sessionId),
+      'body': serializer.toJson<String>(body),
+      'source': serializer.toJson<String>(source),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  MemoryNoteRow copyWith({
+    String? id,
+    String? sessionId,
+    String? body,
+    String? source,
+    DateTime? createdAt,
+  }) => MemoryNoteRow(
+    id: id ?? this.id,
+    sessionId: sessionId ?? this.sessionId,
+    body: body ?? this.body,
+    source: source ?? this.source,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  MemoryNoteRow copyWithCompanion(MemoryNotesCompanion data) {
+    return MemoryNoteRow(
+      id: data.id.present ? data.id.value : this.id,
+      sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      body: data.body.present ? data.body.value : this.body,
+      source: data.source.present ? data.source.value : this.source,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MemoryNoteRow(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('body: $body, ')
+          ..write('source: $source, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, sessionId, body, source, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MemoryNoteRow &&
+          other.id == this.id &&
+          other.sessionId == this.sessionId &&
+          other.body == this.body &&
+          other.source == this.source &&
+          other.createdAt == this.createdAt);
+}
+
+class MemoryNotesCompanion extends UpdateCompanion<MemoryNoteRow> {
+  final Value<String> id;
+  final Value<String> sessionId;
+  final Value<String> body;
+  final Value<String> source;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const MemoryNotesCompanion({
+    this.id = const Value.absent(),
+    this.sessionId = const Value.absent(),
+    this.body = const Value.absent(),
+    this.source = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MemoryNotesCompanion.insert({
+    required String id,
+    required String sessionId,
+    required String body,
+    this.source = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       sessionId = Value(sessionId),
+       body = Value(body),
+       createdAt = Value(createdAt);
+  static Insertable<MemoryNoteRow> custom({
+    Expression<String>? id,
+    Expression<String>? sessionId,
+    Expression<String>? body,
+    Expression<String>? source,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (sessionId != null) 'session_id': sessionId,
+      if (body != null) 'body': body,
+      if (source != null) 'source': source,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MemoryNotesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? sessionId,
+    Value<String>? body,
+    Value<String>? source,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return MemoryNotesCompanion(
+      id: id ?? this.id,
+      sessionId: sessionId ?? this.sessionId,
+      body: body ?? this.body,
+      source: source ?? this.source,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (sessionId.present) {
+      map['session_id'] = Variable<String>(sessionId.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MemoryNotesCompanion(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('body: $body, ')
+          ..write('source: $source, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ModelInstallationsTable extends ModelInstallations
     with TableInfo<$ModelInstallationsTable, InstallationRow> {
   @override
@@ -1840,12 +2199,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $ChatSessionsTable chatSessions = $ChatSessionsTable(this);
   late final $ChatMessagesTable chatMessages = $ChatMessagesTable(this);
+  late final $MemoryNotesTable memoryNotes = $MemoryNotesTable(this);
   late final $ModelInstallationsTable modelInstallations =
       $ModelInstallationsTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
   late final Index idxMessagesSessionTime = Index(
     'idx_messages_session_time',
     'CREATE INDEX idx_messages_session_time ON chat_messages (session_id, created_at)',
+  );
+  late final Index idxMemorySessionTime = Index(
+    'idx_memory_session_time',
+    'CREATE INDEX idx_memory_session_time ON memory_notes (session_id, created_at)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -1854,9 +2218,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     chatSessions,
     chatMessages,
+    memoryNotes,
     modelInstallations,
     appSettings,
     idxMessagesSessionTime,
+    idxMemorySessionTime,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -1866,6 +2232,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('chat_messages', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'chat_sessions',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('memory_notes', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -1910,6 +2283,24 @@ final class $$ChatSessionsTableReferences
     ).filter((f) => f.sessionId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_chatMessagesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$MemoryNotesTable, List<MemoryNoteRow>>
+  _memoryNotesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.memoryNotes,
+    aliasName: 'chat_sessions__id__memory_notes__session_id',
+  );
+
+  $$MemoryNotesTableProcessedTableManager get memoryNotesRefs {
+    final manager = $$MemoryNotesTableTableManager(
+      $_db,
+      $_db.memoryNotes,
+    ).filter((f) => f.sessionId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_memoryNotesRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -1976,6 +2367,31 @@ class $$ChatSessionsTableFilterComposer
           }) => $$ChatMessagesTableFilterComposer(
             $db: $db,
             $table: $db.chatMessages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> memoryNotesRefs(
+    Expression<bool> Function($$MemoryNotesTableFilterComposer f) f,
+  ) {
+    final $$MemoryNotesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.memoryNotes,
+      getReferencedColumn: (t) => t.sessionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MemoryNotesTableFilterComposer(
+            $db: $db,
+            $table: $db.memoryNotes,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -2087,6 +2503,31 @@ class $$ChatSessionsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> memoryNotesRefs<T extends Object>(
+    Expression<T> Function($$MemoryNotesTableAnnotationComposer a) f,
+  ) {
+    final $$MemoryNotesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.memoryNotes,
+      getReferencedColumn: (t) => t.sessionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MemoryNotesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.memoryNotes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ChatSessionsTableTableManager
@@ -2102,7 +2543,7 @@ class $$ChatSessionsTableTableManager
           $$ChatSessionsTableUpdateCompanionBuilder,
           (SessionRow, $$ChatSessionsTableReferences),
           SessionRow,
-          PrefetchHooks Function({bool chatMessagesRefs})
+          PrefetchHooks Function({bool chatMessagesRefs, bool memoryNotesRefs})
         > {
   $$ChatSessionsTableTableManager(_$AppDatabase db, $ChatSessionsTable table)
     : super(
@@ -2163,37 +2604,61 @@ class $$ChatSessionsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({chatMessagesRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (chatMessagesRefs) db.chatMessages],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (chatMessagesRefs)
-                    await $_getPrefetchedDataByColumns<
-                      SessionRow,
-                      $ChatSessionsTable,
-                      MessageRow,
-                      $ChatMessagesTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$ChatSessionsTableReferences
-                          ._chatMessagesRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$ChatSessionsTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).chatMessagesRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'session_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({chatMessagesRefs = false, memoryNotesRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (chatMessagesRefs) db.chatMessages,
+                    if (memoryNotesRefs) db.memoryNotes,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (chatMessagesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SessionRow,
+                          $ChatSessionsTable,
+                          MessageRow,
+                          $ChatMessagesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ChatSessionsTableReferences
+                              ._chatMessagesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ChatSessionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).chatMessagesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'session_id',
+                          typedResults: items,
+                        ),
+                      if (memoryNotesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SessionRow,
+                          $ChatSessionsTable,
+                          MemoryNoteRow,
+                          $MemoryNotesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ChatSessionsTableReferences
+                              ._memoryNotesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ChatSessionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).memoryNotesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'session_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -2210,7 +2675,7 @@ typedef $$ChatSessionsTableProcessedTableManager =
       $$ChatSessionsTableUpdateCompanionBuilder,
       (SessionRow, $$ChatSessionsTableReferences),
       SessionRow,
-      PrefetchHooks Function({bool chatMessagesRefs})
+      PrefetchHooks Function({bool chatMessagesRefs, bool memoryNotesRefs})
     >;
 typedef $$ChatMessagesTableCreateCompanionBuilder =
     ChatMessagesCompanion Function({
@@ -2584,6 +3049,321 @@ typedef $$ChatMessagesTableProcessedTableManager =
       $$ChatMessagesTableUpdateCompanionBuilder,
       (MessageRow, $$ChatMessagesTableReferences),
       MessageRow,
+      PrefetchHooks Function({bool sessionId})
+    >;
+typedef $$MemoryNotesTableCreateCompanionBuilder =
+    MemoryNotesCompanion Function({
+      required String id,
+      required String sessionId,
+      required String body,
+      Value<String> source,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$MemoryNotesTableUpdateCompanionBuilder =
+    MemoryNotesCompanion Function({
+      Value<String> id,
+      Value<String> sessionId,
+      Value<String> body,
+      Value<String> source,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$MemoryNotesTableReferences
+    extends BaseReferences<_$AppDatabase, $MemoryNotesTable, MemoryNoteRow> {
+  $$MemoryNotesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ChatSessionsTable _sessionIdTable(_$AppDatabase db) => db.chatSessions
+      .createAlias('memory_notes__session_id__chat_sessions__id');
+
+  $$ChatSessionsTableProcessedTableManager get sessionId {
+    final $_column = $_itemColumn<String>('session_id')!;
+
+    final manager = $$ChatSessionsTableTableManager(
+      $_db,
+      $_db.chatSessions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sessionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$MemoryNotesTableFilterComposer
+    extends Composer<_$AppDatabase, $MemoryNotesTable> {
+  $$MemoryNotesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ChatSessionsTableFilterComposer get sessionId {
+    final $$ChatSessionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.chatSessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ChatSessionsTableFilterComposer(
+            $db: $db,
+            $table: $db.chatSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MemoryNotesTableOrderingComposer
+    extends Composer<_$AppDatabase, $MemoryNotesTable> {
+  $$MemoryNotesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ChatSessionsTableOrderingComposer get sessionId {
+    final $$ChatSessionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.chatSessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ChatSessionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.chatSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MemoryNotesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MemoryNotesTable> {
+  $$MemoryNotesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$ChatSessionsTableAnnotationComposer get sessionId {
+    final $$ChatSessionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.chatSessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ChatSessionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.chatSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MemoryNotesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MemoryNotesTable,
+          MemoryNoteRow,
+          $$MemoryNotesTableFilterComposer,
+          $$MemoryNotesTableOrderingComposer,
+          $$MemoryNotesTableAnnotationComposer,
+          $$MemoryNotesTableCreateCompanionBuilder,
+          $$MemoryNotesTableUpdateCompanionBuilder,
+          (MemoryNoteRow, $$MemoryNotesTableReferences),
+          MemoryNoteRow,
+          PrefetchHooks Function({bool sessionId})
+        > {
+  $$MemoryNotesTableTableManager(_$AppDatabase db, $MemoryNotesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MemoryNotesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MemoryNotesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MemoryNotesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> sessionId = const Value.absent(),
+                Value<String> body = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MemoryNotesCompanion(
+                id: id,
+                sessionId: sessionId,
+                body: body,
+                source: source,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String sessionId,
+                required String body,
+                Value<String> source = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => MemoryNotesCompanion.insert(
+                id: id,
+                sessionId: sessionId,
+                body: body,
+                source: source,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MemoryNotesTable, MemoryNoteRow>(table),
+                  $$MemoryNotesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({sessionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (sessionId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.sessionId,
+                        referencedTable: $$MemoryNotesTableReferences
+                            ._sessionIdTable(db),
+                        referencedColumn: $$MemoryNotesTableReferences
+                            ._sessionIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$MemoryNotesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MemoryNotesTable,
+      MemoryNoteRow,
+      $$MemoryNotesTableFilterComposer,
+      $$MemoryNotesTableOrderingComposer,
+      $$MemoryNotesTableAnnotationComposer,
+      $$MemoryNotesTableCreateCompanionBuilder,
+      $$MemoryNotesTableUpdateCompanionBuilder,
+      (MemoryNoteRow, $$MemoryNotesTableReferences),
+      MemoryNoteRow,
       PrefetchHooks Function({bool sessionId})
     >;
 typedef $$ModelInstallationsTableCreateCompanionBuilder =
@@ -3068,6 +3848,8 @@ class $AppDatabaseManager {
       $$ChatSessionsTableTableManager(_db, _db.chatSessions);
   $$ChatMessagesTableTableManager get chatMessages =>
       $$ChatMessagesTableTableManager(_db, _db.chatMessages);
+  $$MemoryNotesTableTableManager get memoryNotes =>
+      $$MemoryNotesTableTableManager(_db, _db.memoryNotes);
   $$ModelInstallationsTableTableManager get modelInstallations =>
       $$ModelInstallationsTableTableManager(_db, _db.modelInstallations);
   $$AppSettingsTableTableManager get appSettings =>

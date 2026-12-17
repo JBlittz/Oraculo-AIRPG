@@ -11,6 +11,7 @@ import '../../domain/ai/local_ai_provider.dart';
 import '../../domain/entities/chat_message.dart';
 import '../models/model_detail_page.dart';
 import '../settings/inference_settings_sheet.dart';
+import 'memory_sheet.dart';
 import '../widgets/model_status.dart';
 import '../widgets/motion.dart';
 import '../widgets/status_dot.dart';
@@ -147,6 +148,15 @@ class _ChatPageState extends State<ChatPage> {
               ],
             ),
             actions: [
+              IconButton(
+                tooltip: 'Memória da aventura',
+                icon: Badge(
+                  isLabelVisible: _chat.notes.isNotEmpty,
+                  label: Text('${_chat.notes.length}'),
+                  child: const Icon(Icons.bookmark_border_rounded),
+                ),
+                onPressed: () => showMemorySheet(context, _chat),
+              ),
               IconButton(
                 tooltip: 'Configurações de inferência',
                 icon: const Icon(Icons.tune_rounded),

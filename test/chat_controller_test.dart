@@ -7,6 +7,8 @@ import 'package:airpg/application/prompts/prompt_registry.dart';
 import 'package:airpg/application/runtime/model_runtime_controller.dart';
 import 'package:airpg/domain/ai/local_ai_provider.dart';
 import 'package:airpg/domain/entities/chat_message.dart';
+import 'package:airpg/domain/entities/inference_settings.dart';
+import 'package:airpg/domain/entities/memory_note.dart';
 import 'package:airpg/domain/services/model_storage.dart';
 import 'package:airpg/infrastructure/database/app_database.dart';
 import 'package:airpg/infrastructure/repositories/drift_chat_repository.dart';
@@ -171,5 +173,77 @@ void main() {
     expect(reopened.messages, hasLength(2));
     expect(reopened.session!.id, id);
     reopened.dispose();
+  });
+
+  group('memória fixa da aventura', () {
+    test(
+      'o ponto marcado pelo Mestre vira nota e sai do texto exibido',
+      () async {
+        await setup();
+        provider.reply = [
+          'A ponte ruiu. ',
+          '[[MEMÓRIA: A ponte do norte foi destruída.',
+          ']]',
+        ];
+        final chat = ChatController(repository: chats, runtime: runtime);
+        await chat.send('Corto as cordas.');
+        final saved = await chats.recentMessages(chat.sessionId!);
+        expect(saved.last.content, 'A ponte ruiu.');
+        final notes = await chats.memoryNotes(chat.sessionId!);
+        expect(notes.map((n) => n.text), ['A ponte do norte foi destruída.']);
+        expect(chat.notes, hasLength(1));
+
+        // A próxima mensagem leva o ponto no prompt de sistema.
+        provider.reply = ['Seguem pela trilha.'];
+        await chat.send('Sigo adiante.');
+        expect(
+          provider.requests.last.systemPrompt,
+          contains('A ponte do norte foi destruída.'),
+        );
+        expect(
+          provider.requests.first.systemPrompt,
+          isNot(contains('MEMÓRIA FIXA')),
+        );
+        chat.dispose();
+      },
+    );
+
+    test('mensagens antigas fora da janela continuam no banco', () async {
+      await setup();
+      await runtime.updateSettings(
+        const InferenceSettings(
+          customContextTokens: 1024,
+          maxOutputTokens: 256,
+        ),
+      );
+      provider.reply = ['x' * 400];
+      final chat = ChatController(repository: chats, runtime: runtime);
+      for (var i = 0; i < 12; i++) {
+        await chat.send('jogada $i ${'y' * 300}');
+      }
+      final last = provider.requests.last;
+      expect(last.history.length, lessThan(22));
+      expect(await chats.countMessages(chat.sessionId!), 24);
+      chat.dispose();
+    });
+
+    test(
+      'notas do jogador podem ser adicionadas, editadas e apagadas',
+      () async {
+        await setup();
+        final chat = ChatController(repository: chats, runtime: runtime);
+        await chat.send('Começo.');
+        await chat.addNote('Meu nome é Rui.');
+        expect(chat.notes.single.source, MemoryNoteSource.user);
+        await chat.editNote(chat.notes.single, 'Meu nome é Rui, o Ruivo.');
+        expect(
+          (await chats.memoryNotes(chat.sessionId!)).single.text,
+          'Meu nome é Rui, o Ruivo.',
+        );
+        await chat.deleteNote(chat.notes.single);
+        expect(await chats.memoryNotes(chat.sessionId!), isEmpty);
+        chat.dispose();
+      },
+    );
   });
 }

@@ -4,15 +4,43 @@ import '../../app/dependencies.dart';
 import '../../app/theme.dart';
 import '../../core/formatting.dart';
 import '../../domain/entities/ai_model.dart';
+import '../../domain/entities/device_resources.dart';
 import '../../domain/entities/model_installation.dart';
+import '../settings/performance_settings.dart';
 import '../widgets/info_row.dart';
 import '../widgets/model_status.dart';
 import '../widgets/status_dot.dart';
 import 'model_detail_page.dart';
 
 /// Catálogo de modelos locais: 3 de texto (escolhe-se um) e 1 de imagens.
-class ModelsPage extends StatelessWidget {
+class ModelsPage extends StatefulWidget {
   const ModelsPage({super.key});
+
+  @override
+  State<ModelsPage> createState() => _ModelsPageState();
+}
+
+class _ModelsPageState extends State<ModelsPage> {
+  MemoryInfo? _memory;
+  bool _asked = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_asked) return;
+    _asked = true;
+    AppScope.of(context).installations.memoryInfo().then((m) {
+      if (mounted) setState(() => _memory = m);
+    });
+  }
+
+  /// Só avisa: nunca impede baixar ou usar um modelo.
+  bool _lowRam(AIModel m) {
+    final min = m.minRecommendedRamGb;
+    final mem = _memory;
+    if (min == null || mem == null) return false;
+    return mem.totalPhysicalBytes < min * 0.85 * 1000 * 1000 * 1000;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +74,8 @@ class ModelsPage extends StatelessWidget {
                   ),
                 ),
               ),
+              const SectionLabel('Desempenho e contexto'),
+              const PerformanceSettings(),
               const SectionLabel('Texto — escolha um para ser o Mestre'),
               const Padding(
                 padding: EdgeInsets.fromLTRB(20, 0, 20, 4),
@@ -63,6 +93,7 @@ class ModelsPage extends StatelessWidget {
                   model: m,
                   inst: deps.installations.installationOf(m),
                   inUse: m.id == selectedId,
+                  lowRam: _lowRam(m),
                 ),
               const SectionLabel('Imagens — opcional'),
               for (final m in images)
@@ -70,6 +101,7 @@ class ModelsPage extends StatelessWidget {
                   model: m,
                   inst: deps.installations.installationOf(m),
                   inUse: false,
+                  lowRam: _lowRam(m),
                 ),
               const Padding(
                 padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
@@ -95,11 +127,13 @@ class _ModelTile extends StatelessWidget {
     required this.model,
     required this.inst,
     required this.inUse,
+    required this.lowRam,
   });
 
   final AIModel model;
   final ModelInstallation inst;
   final bool inUse;
+  final bool lowRam;
 
   @override
   Widget build(BuildContext context) {
@@ -161,6 +195,15 @@ class _ModelTile extends StatelessWidget {
                       ),
                     ],
                   ),
+                  if (lowRam) ...[
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Aviso: este aparelho tem menos RAM que a recomendada. '
+                      'Você pode instalar e tentar mesmo assim; o modelo pode '
+                      'ficar lento ou não carregar.',
+                      style: TextStyle(color: AppColors.warning, fontSize: 12),
+                    ),
+                  ],
                   if (model.comparison != null) ...[
                     const SizedBox(height: 6),
                     Text(

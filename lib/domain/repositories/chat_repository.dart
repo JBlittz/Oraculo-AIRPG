@@ -1,5 +1,6 @@
 import '../entities/chat_message.dart';
 import '../entities/chat_session.dart';
+import '../entities/memory_note.dart';
 
 abstract interface class ChatRepository {
   Stream<List<ChatSession>> watchSessions({int limit = 50});
@@ -28,4 +29,10 @@ abstract interface class ChatRepository {
 
   /// Persiste a mensagem e atualiza `updatedAt` (e o modelo) da sessão.
   Future<void> addMessage(ChatMessage message);
+
+  /// Pontos importantes da aventura, do mais antigo ao mais novo.
+  Future<List<MemoryNote>> memoryNotes(String sessionId);
+  Future<void> addMemoryNote(MemoryNote note);
+  Future<void> updateMemoryNote(String id, String text);
+  Future<void> deleteMemoryNote(String id);
 }

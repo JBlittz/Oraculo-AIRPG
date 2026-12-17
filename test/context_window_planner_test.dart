@@ -95,4 +95,46 @@ void main() {
     );
     expect(turns.last.role, TurnRole.assistant);
   });
+
+  test('corte deixa folga e a janela só avança quando enche de novo', () {
+    // 40 mensagens de ~100 tokens; orçamento ~1100 tokens.
+    final msgs = <ChatMessage>[];
+    for (var i = 0; i < 40; i++) {
+      msgs.add(
+        _m(i.isEven ? MessageRole.user : MessageRole.master, 'x' * 300, i),
+      );
+    }
+    final budget = planner.historyBudget(
+      systemPrompt: 'sys',
+      userMessage: 'agora',
+      settings: settings,
+    );
+    final first = planner.planWindow(
+      systemPrompt: 'sys',
+      previous: msgs,
+      userMessage: 'agora',
+      settings: settings,
+    );
+    final used = first.turns.fold<int>(
+      0,
+      (a, t) => a + planner.estimateTokens(t.text),
+    );
+    expect(used, lessThanOrEqualTo((budget * 0.6).floor()));
+    expect(first.firstIndex, greaterThan(0));
+    // Reavaliando só a partir de firstIndex, com 2 mensagens novas, cabe tudo:
+    // nada é cortado de novo (o chat do runtime não precisa ser refeito).
+    final window = [
+      ...msgs.sublist(first.firstIndex),
+      _m(MessageRole.user, 'y' * 300, 100),
+      _m(MessageRole.master, 'y' * 300, 101),
+    ];
+    final second = planner.planWindow(
+      systemPrompt: 'sys',
+      previous: window,
+      userMessage: 'agora',
+      settings: settings,
+    );
+    expect(second.firstIndex, 0);
+    expect(second.turns.length, window.length);
+  });
 }

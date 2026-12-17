@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../../core/ids.dart';
 import '../../domain/entities/chat_message.dart';
 import '../../domain/entities/chat_session.dart';
+import '../../domain/entities/memory_note.dart';
 import '../../domain/repositories/chat_repository.dart';
 import '../database/app_database.dart';
 
@@ -114,6 +115,53 @@ class DriftChatRepository implements ChatRepository {
             .get();
     return rows.reversed.map(_message).toList();
   }
+
+  @override
+  Future<List<MemoryNote>> memoryNotes(String sessionId) async {
+    final rows =
+        await (_db.select(_db.memoryNotes)
+              ..where((n) => n.sessionId.equals(sessionId))
+              ..orderBy([
+                (n) => OrderingTerm.asc(n.createdAt),
+                (n) => OrderingTerm.asc(n.rowId),
+              ]))
+            .get();
+    return [
+      for (final r in rows)
+        MemoryNote(
+          id: r.id,
+          sessionId: r.sessionId,
+          text: r.body,
+          createdAt: r.createdAt,
+          source: r.source == 'user'
+              ? MemoryNoteSource.user
+              : MemoryNoteSource.ai,
+        ),
+    ];
+  }
+
+  @override
+  Future<void> addMemoryNote(MemoryNote note) => _db
+      .into(_db.memoryNotes)
+      .insert(
+        MemoryNotesCompanion.insert(
+          id: note.id,
+          sessionId: note.sessionId,
+          body: note.text,
+          source: Value(note.source.name),
+          createdAt: note.createdAt,
+        ),
+      );
+
+  @override
+  Future<void> updateMemoryNote(String id, String text) =>
+      (_db.update(_db.memoryNotes)..where((n) => n.id.equals(id))).write(
+        MemoryNotesCompanion(body: Value(text)),
+      );
+
+  @override
+  Future<void> deleteMemoryNote(String id) =>
+      (_db.delete(_db.memoryNotes)..where((n) => n.id.equals(id))).go();
 
   @override
   Future<int> countMessages(String sessionId) async {

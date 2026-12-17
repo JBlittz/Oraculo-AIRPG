@@ -228,4 +228,47 @@ void main() {
       expect(dl.discards, 2);
     });
   });
+
+  test('progresso do download só atualiza a tela a cada 1,5 s', () async {
+    final c = make(downloader: BurstDownloader());
+    await c.initialize();
+    final seen = <int>[];
+    c.addListener(() {
+      final b = c.installationOf(testModel).downloadedBytes;
+      if (seen.isEmpty || seen.last != b) seen.add(b);
+    });
+    await c.startInstall(testModel);
+    // Centenas de callbacks em milissegundos: só o primeiro chega à tela
+    // (mais o valor final, ao concluir o download).
+    final partials = seen.where((b) => b > 0 && b < 1000).toList();
+    expect(partials.length, lessThanOrEqualTo(1));
+  });
+}
+
+/// Dispara muitos callbacks de progresso seguidos, sem esperar.
+class BurstDownloader extends FakeDownloader {
+  @override
+  Future<void> download({
+    required Uri uri,
+    required File partFile,
+    required int expectedTotalBytes,
+    required Cancellation cancellation,
+    void Function(DownloadProgress progress)? onProgress,
+  }) async {
+    for (var i = 1; i <= 300; i++) {
+      onProgress?.call(
+        DownloadProgress(
+          receivedBytes: i * 3,
+          totalBytes: expectedTotalBytes,
+          bytesPerSecond: 100,
+        ),
+      );
+    }
+    await super.download(
+      uri: uri,
+      partFile: partFile,
+      expectedTotalBytes: expectedTotalBytes,
+      cancellation: cancellation,
+    );
+  }
 }

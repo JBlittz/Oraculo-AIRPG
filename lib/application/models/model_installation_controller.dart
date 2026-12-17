@@ -69,6 +69,11 @@ class ModelInstallationController extends ChangeNotifier {
   final Map<String, Cancellation> _jobs = {};
   final Map<String, double?> _speed = {};
   final Map<String, DateTime> _lastPersist = {};
+  final Map<String, DateTime> _lastProgressUi = {};
+
+  /// Intervalo mínimo entre atualizações visíveis de progresso, velocidade e
+  /// tempo restante durante o download.
+  static const Duration progressInterval = Duration(milliseconds: 1500);
 
   /// Modelos cujo download seguiu em segundo plano e deve ser reatado.
   final Set<String> _resumeOnLaunch = {};
@@ -281,6 +286,7 @@ class ModelInstallationController extends ChangeNotifier {
     } finally {
       _jobs.remove(model.id);
       _speed.remove(model.id);
+      _lastProgressUi.remove(model.id);
       notifyListeners();
     }
   }
@@ -306,6 +312,11 @@ class ModelInstallationController extends ChangeNotifier {
         expectedTotalBytes: expected,
         cancellation: cancellation,
         onProgress: (p) {
+          // Atualiza a tela (e a velocidade) só a cada 1,5 s.
+          final now = DateTime.now();
+          final last = _lastProgressUi[model.id];
+          if (last != null && now.difference(last) < progressInterval) return;
+          _lastProgressUi[model.id] = now;
           _speed[model.id] = p.bytesPerSecond;
           unawaited(
             _update(

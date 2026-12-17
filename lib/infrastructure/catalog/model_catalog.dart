@@ -35,7 +35,9 @@ abstract final class ModelCatalog {
     ),
     runtimeId: liteRtRuntime,
     runtimeModelType: 'gemma4',
-    defaultContextTokens: 4096,
+    defaultContextTokens: 8192,
+    // A página do modelo informa suporte a até 32k de contexto.
+    maxContextTokens: 32768,
     recommended: true,
     minRecommendedRamGb: 8,
     speedEstimate:
@@ -70,7 +72,9 @@ abstract final class ModelCatalog {
     ),
     runtimeId: liteRtRuntime,
     runtimeModelType: 'gemma4',
-    defaultContextTokens: 4096,
+    defaultContextTokens: 8192,
+    // A página do modelo informa suporte a até 32k de contexto.
+    maxContextTokens: 32768,
     minRecommendedRamGb: 6,
     speedEstimate:
         'Cerca de 1,4× a velocidade do E4B (proporção entre os tamanhos '

@@ -6,9 +6,11 @@ import '../../core/ids.dart';
 import '../../domain/ai/local_ai_provider.dart';
 import '../../domain/entities/chat_message.dart';
 import '../../domain/entities/chat_session.dart';
+import '../../domain/entities/memory_note.dart';
 import '../../domain/repositories/chat_repository.dart';
 import '../prompts/prompt_registry.dart';
 import '../runtime/model_runtime_controller.dart';
+import 'adventure_memory.dart';
 import 'context_window_planner.dart';
 
 enum ChatPhase { idle, loadingModel, generating }
@@ -32,6 +34,14 @@ class ChatController extends ChangeNotifier {
   String? _sessionId;
   ChatSession? _session;
   final List<ChatMessage> _messages = [];
+  List<MemoryNote> _notes = [];
+
+  /// Primeira mensagem ainda enviada ao modelo. Evita reavaliar (e recarregar
+  /// o chat do runtime a cada mensagem) o que já saiu da janela de contexto.
+  String? _windowStartId;
+
+  /// Quantas mensagens recentes o planejador consulta no banco por envio.
+  static const int planningFetchLimit = 600;
   bool _hasOlder = false;
   bool _loadingHistory = false;
   ChatPhase _phase = ChatPhase.idle;
@@ -44,6 +54,9 @@ class ChatController extends ChangeNotifier {
   String? get sessionId => _sessionId;
   ChatSession? get session => _session;
   List<ChatMessage> get messages => List.unmodifiable(_messages);
+
+  /// Pontos importantes (memória fixa) desta aventura.
+  List<MemoryNote> get notes => List.unmodifiable(_notes);
   bool get hasOlder => _hasOlder;
   bool get loadingHistory => _loadingHistory;
   ChatPhase get phase => _phase;
@@ -57,6 +70,7 @@ class ChatController extends ChangeNotifier {
     _notify();
     try {
       _session = await _repository.getSession(id);
+      _notes = await _repository.memoryNotes(id);
       final recent = await _repository.recentMessages(id, limit: pageSize);
       _messages
         ..clear()
@@ -131,8 +145,16 @@ class ChatController extends ChangeNotifier {
 
     // 2. Persiste a mensagem do jogador (cria a conversa se for a primeira).
     final prompt = await _promptForSession();
-    final previous = List<ChatMessage>.of(_messages);
     var sessionId = _sessionId;
+    // O histórico do planejamento vem do banco (não só do que está na tela):
+    // com janelas grandes, cabem bem mais mensagens do que a página exibida.
+    final previous = sessionId == null
+        ? <ChatMessage>[]
+        : await _repository.recentMessages(
+            sessionId,
+            limit: planningFetchLimit,
+          );
+    if (sessionId == null) _windowStartId = null;
     if (sessionId == null) {
       final created = await _repository.createSession(
         title: _titleFrom(text),
@@ -160,12 +182,26 @@ class ChatController extends ChangeNotifier {
     _notify();
 
     final settings = _runtime.settings;
-    final history = planner.plan(
-      systemPrompt: prompt.text,
-      previous: previous,
+    final systemPrompt = AdventureMemory.compose(
+      base: prompt.text,
+      notes: _notes,
+      contextTokens: settings.contextTokens,
+      planner: planner,
+    );
+    final startIdx = _windowStartId == null
+        ? 0
+        : previous.indexWhere((m) => m.id == _windowStartId).clamp(0, 1 << 30);
+    final plan = planner.planWindow(
+      systemPrompt: systemPrompt,
+      previous: previous.sublist(startIdx),
       userMessage: text,
       settings: settings,
     );
+    final firstSent = startIdx + plan.firstIndex;
+    _windowStartId = firstSent < previous.length
+        ? previous[firstSent].id
+        : null;
+    final history = plan.turns;
     final provider = _runtime.activeProvider!;
     final buffer = StringBuffer();
     final watch = Stopwatch()..start();
@@ -176,7 +212,7 @@ class ChatController extends ChangeNotifier {
       final stream = provider.generate(
         GenerationRequest(
           conversationId: sessionId,
-          systemPrompt: prompt.text,
+          systemPrompt: systemPrompt,
           history: history,
           userMessage: text,
           settings: settings,
@@ -188,7 +224,12 @@ class ChatController extends ChangeNotifier {
             firstChunk ??= watch.elapsed;
             chunks++;
             buffer.write(text);
-            if (!_disposed) streamingText.value = buffer.toString();
+            if (!_disposed) {
+              streamingText.value = AdventureMemory.visibleText(
+                buffer.toString(),
+                streaming: true,
+              );
+            }
           case GenerationFinished(:final reason):
             stopReason = reason;
         }
@@ -204,7 +245,8 @@ class ChatController extends ChangeNotifier {
     watch.stop();
 
     // 4. Persiste a resposta (completa ou parcial).
-    final reply = buffer.toString().trim();
+    final raw = buffer.toString();
+    final reply = AdventureMemory.visibleText(raw, streaming: true).trim();
     if (reply.isNotEmpty) {
       final master = ChatMessage(
         id: newId(),
@@ -230,6 +272,19 @@ class ChatController extends ChangeNotifier {
       _error = 'O modelo terminou sem produzir texto. Tente reformular.';
     }
 
+    // 5. Memória fixa: pontos que o Mestre julgou importantes.
+    final fresh = AdventureMemory.newOnly(AdventureMemory.extract(raw), _notes);
+    for (final point in fresh) {
+      final note = MemoryNote(
+        id: newId(),
+        sessionId: sessionId,
+        text: point,
+        createdAt: DateTime.now(),
+      );
+      await _repository.addMemoryNote(note);
+      _notes = [..._notes, note];
+    }
+
     if (!_disposed) streamingText.value = '';
     _phase = ChatPhase.idle;
     _runtime.touch();
@@ -240,6 +295,43 @@ class ChatController extends ChangeNotifier {
   Future<void> stop() async {
     if (_phase != ChatPhase.generating) return;
     await _runtime.activeProvider?.cancelGeneration();
+  }
+
+  Future<void> addNote(String text) async {
+    final id = _sessionId;
+    final t = text.trim();
+    if (id == null || t.isEmpty) return;
+    final note = MemoryNote(
+      id: newId(),
+      sessionId: id,
+      text: t.length <= AdventureMemory.maxNoteChars
+          ? t
+          : t.substring(0, AdventureMemory.maxNoteChars),
+      createdAt: DateTime.now(),
+      source: MemoryNoteSource.user,
+    );
+    await _repository.addMemoryNote(note);
+    _notes = [..._notes, note];
+    _notify();
+  }
+
+  Future<void> editNote(MemoryNote note, String text) async {
+    final t = text.trim();
+    if (t.isEmpty) return;
+    await _repository.updateMemoryNote(note.id, t);
+    _notes = [
+      for (final n in _notes) n.id == note.id ? n.copyWith(text: t) : n,
+    ];
+    _notify();
+  }
+
+  Future<void> deleteNote(MemoryNote note) async {
+    await _repository.deleteMemoryNote(note.id);
+    _notes = [
+      for (final n in _notes)
+        if (n.id != note.id) n,
+    ];
+    _notify();
   }
 
   Future<void> rename(String title) async {

@@ -69,8 +69,7 @@ arquivos de modelo ficam fora do backup (regras no manifesto Android;
   expõe tokenizador; se falhar, o provider recebe `ContextLimitException` e
   recorta mais.
 - O modelo é carregado sob demanda e liberado conforme o modo de desempenho
-  (Lento 2 min / 30 s, Normal 10 min / 3 min, Rápido 30 min / 10 min, ocioso /
-  em segundo plano), além do botão manual.
+  (ver o modo de desempenho), além do botão manual.
 - Métricas por resposta (tempo até o primeiro fragmento, duração,
   fragmentos/s, backend) ficam salvas e aparecem ao pressionar e segurar a
   mensagem. "Fragmento" é o que o streaming entrega; **não é garantido** que
@@ -83,12 +82,37 @@ resposta (padrão 768) e processador (GPU→CPU automático ou só CPU). No
 LiteRT-LM `maxTokens` é a janela inteira; o limite da resposta é
 `maxOutputTokens`.
 
-### Modo de desempenho (Configurações → Lento | Normal | Rápido)
+### Desempenho e contexto (tela de modelos)
 
-Define a janela de contexto (2048 / 4096 / 8192) e por quanto tempo o modelo
-fica na memória sem uso. O botão "?" explica o efeito. Os efeitos em CPU, RAM,
-temperatura e bateria são **[Inferência]**, não foram medidos. O Qwen3 8B tem
-teto de contexto de 2048 (informado pela página do modelo).
+- **Modo Lento | Normal | Rápido**, com um "?" que explica o efeito. O modo
+  define o contexto padrão (4096 / 8192 / 16384 tokens) e por quanto tempo o
+  modelo fica na memória sem uso (2 min / 10 min / 30 min ocioso; 30 s / 3 min /
+  10 min em segundo plano). Os efeitos em CPU, RAM, temperatura e bateria são
+  **[Inferência]**, não foram medidos.
+- **Janela de contexto personalizável**: padrão do modo, 2048 a 32768 ou
+  qualquer valor a partir de 1024, limitado pelo teto do modelo selecionado
+  (Gemma 4: 32768, segundo as páginas dos modelos; Qwen3 8B: 2048). Não testei
+  janelas acima de 2048 em aparelho; contextos grandes usam mais RAM.
+- Aviso de RAM abaixo da recomendada: **só avisa**, nunca bloqueia.
+
+### Memória fixa da aventura
+
+- O Mestre (a IA) julga o que é importante e, quando é, termina a resposta com
+  `[[MEMÓRIA: ...]]` (protocolo no prompt v2). O app remove a marcação do
+  texto, salva o ponto (tabela `memory_notes`, esquema do banco v2) e inclui
+  **todos os pontos** no prompt de sistema de cada mensagem, até 30% da janela
+  de contexto (os mais novos primeiro; se faltar espaço, avisa quantos
+  ficaram de fora, mas continuam salvos).
+- Quando o histórico não cabe, o app deixa de enviar as mensagens mais
+  antigas ao modelo (cortando de uma vez até ~60% do orçamento, para o chat do
+  runtime não ser refeito a cada mensagem). **Nenhuma mensagem é apagada do
+  banco.**
+- O botão de marcador no chat abre a memória: dá para adicionar, editar e
+  apagar pontos.
+- **[Não verificado]** Não sei com que confiabilidade cada modelo segue o
+  protocolo `[[MEMÓRIA: ...]]` (o E2B e o Qwen3 podem falhar); por isso os
+  pontos também podem ser escritos à mão. Os pontos antigos não são
+  resumidos pela IA: quando não cabem, ficam de fora do prompt.
 
 ## Os três modelos de texto e o de imagem
 

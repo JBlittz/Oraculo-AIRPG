@@ -13,7 +13,6 @@ import '../../infrastructure/catalog/model_catalog.dart';
 import '../chat/chat_page.dart';
 import '../models/model_detail_page.dart';
 import '../models/models_page.dart';
-import '../settings/settings_page.dart';
 import '../widgets/model_status.dart';
 import '../widgets/status_dot.dart';
 
@@ -32,10 +31,7 @@ class HomePage extends StatelessWidget {
             return CustomScrollView(
               slivers: [
                 SliverToBoxAdapter(
-                  child: _Header(
-                    onModels: () => _openModels(context),
-                    onSettings: () => _openSettings(context),
-                  ),
+                  child: _Header(onModels: () => _openModels(context)),
                 ),
                 SliverToBoxAdapter(child: _ModelSection(deps: deps)),
                 SliverToBoxAdapter(
@@ -72,10 +68,6 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  static void _openSettings(BuildContext context) =>
-      Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => const SettingsPage()));
-
   static void _openModels(BuildContext context) =>
       Navigator.of(context)
           .push(MaterialPageRoute<void>(builder: (_) => const ModelsPage()));
@@ -87,10 +79,9 @@ class HomePage extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.onModels, required this.onSettings});
+  const _Header({required this.onModels});
 
   final VoidCallback onModels;
-  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -131,14 +122,9 @@ class _Header extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Modelos de IA',
+            tooltip: 'Modelos e configurações',
             onPressed: onModels,
             icon: const Icon(Icons.memory_rounded),
-          ),
-          IconButton(
-            tooltip: 'Configurações',
-            onPressed: onSettings,
-            icon: const Icon(Icons.settings_outlined),
           ),
         ],
       ),
