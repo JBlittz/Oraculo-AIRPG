@@ -1,0 +1,31 @@
+import '../entities/chat_message.dart';
+import '../entities/chat_session.dart';
+
+abstract interface class ChatRepository {
+  Stream<List<ChatSession>> watchSessions({int limit = 50});
+  Future<ChatSession?> getSession(String id);
+  Future<ChatSession> createSession({
+    required String title,
+    String? modelId,
+    String? promptId,
+    int? promptVersion,
+  });
+  Future<void> renameSession(String id, String title);
+  Future<void> deleteSession(String id);
+
+  /// Mensagens mais recentes, em ordem cronológica. [limit] evita carregar o
+  /// histórico inteiro de conversas longas.
+  Future<List<ChatMessage>> recentMessages(String sessionId, {int limit = 100});
+
+  /// Mensagens anteriores a [before], em ordem cronológica.
+  Future<List<ChatMessage>> messagesBefore(
+    String sessionId,
+    DateTime before, {
+    int limit = 100,
+  });
+
+  Future<int> countMessages(String sessionId);
+
+  /// Persiste a mensagem e atualiza `updatedAt` (e o modelo) da sessão.
+  Future<void> addMessage(ChatMessage message);
+}

@@ -1,0 +1,171 @@
+import 'dart:io';
+
+import 'package:airpg/application/models/model_installation_controller.dart';
+import 'package:airpg/domain/entities/model_installation.dart';
+import 'package:airpg/domain/services/model_file_services.dart';
+import 'package:airpg/domain/services/model_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/fakes.dart';
+
+void main() {
+  late Directory root;
+  late ModelStorage storage;
+  late InMemoryModelRepository repo;
+  late FakeProvider provider;
+
+  setUp(() async {
+    root = await Directory.systemTemp.createTemp('models');
+    storage = ModelStorage(root);
+    repo = InMemoryModelRepository();
+    provider = FakeProvider();
+  });
+  tearDown(() => root.delete(recursive: true));
+
+  ModelInstallationController make({
+    FileDownloader? downloader,
+    FileHasher? hasher,
+    FakeDevice? device,
+  }) => ModelInstallationController(
+    catalog: const [testModel],
+    repository: repo,
+    storage: storage,
+    downloader: downloader ?? FakeDownloader(),
+    hasher: hasher ?? FakeHasher('expected-sha'),
+    device: device ?? FakeDevice(),
+    providers: {'fake': provider},
+  );
+
+  test('instala: baixa, verifica, renomeia e registra no runtime', () async {
+    final c = make();
+    await c.initialize();
+    expect(c.installationOf(testModel).status, InstallStatus.notInstalled);
+
+    await c.startInstall(testModel);
+
+    final i = c.installationOf(testModel);
+    expect(i.status, InstallStatus.installed);
+    expect(i.verifiedSha256, 'expected-sha');
+    expect(await storage.finalFile(testModel).exists(), isTrue);
+    expect(await storage.partialFile(testModel).exists(), isFalse);
+    expect(provider.registered, [storage.finalFile(testModel).path]);
+    expect(repo.rows[testModel.id]!.status, InstallStatus.installed);
+    expect(c.installedPathOf(testModel), storage.finalFile(testModel).path);
+  });
+
+  test('SHA-256 divergente: descarta o arquivo e não instala', () async {
+    final c = make(hasher: FakeHasher('outro'));
+    await c.initialize();
+    await c.startInstall(testModel);
+    final i = c.installationOf(testModel);
+    expect(i.status, InstallStatus.error);
+    expect(i.errorMessage, contains('integridade'));
+    expect(await storage.partialFile(testModel).exists(), isFalse);
+    expect(await storage.finalFile(testModel).exists(), isFalse);
+    expect(provider.registered, isEmpty);
+    expect(c.installedPathOf(testModel), isNull);
+  });
+
+  test('pausa mantém o parcial e retomar conclui', () async {
+    final c1 = make(downloader: FakeDownloader(stopAfter: 400));
+    await c1.initialize();
+    await c1.startInstall(testModel);
+    expect(c1.installationOf(testModel).status, InstallStatus.paused);
+    expect(await storage.partialLength(testModel), 400);
+
+    // Reabre o app: o estado pausado é reconstruído a partir do disco.
+    final downloader = FakeDownloader();
+    final c2 = make(downloader: downloader);
+    await c2.initialize();
+    expect(c2.installationOf(testModel).status, InstallStatus.paused);
+    expect(c2.installationOf(testModel).downloadedBytes, 400);
+    await c2.startInstall(testModel);
+    expect(c2.installationOf(testModel).status, InstallStatus.installed);
+    expect(await storage.finalFile(testModel).length(), 1000);
+  });
+
+  test('erro de rede vira estado de erro com o parcial preservado', () async {
+    final c = make(
+      downloader: FakeDownloader(
+        bytesToWrite: 300,
+        failWith: const DownloadException(
+          DownloadErrorKind.network,
+          'Sem conexão',
+        ),
+      ),
+    );
+    await c.initialize();
+    await c.startInstall(testModel);
+    final i = c.installationOf(testModel);
+    expect(i.status, InstallStatus.error);
+    expect(i.errorMessage, 'Sem conexão');
+    expect(i.downloadedBytes, 300);
+  });
+
+  test('espaço insuficiente impede o download', () async {
+    final downloader = FakeDownloader();
+    final c = make(downloader: downloader, device: FakeDevice(freeBytes: 10));
+    await c.initialize();
+    final pre = await c.preflight(testModel);
+    expect(pre.hasEnoughStorage, isFalse);
+    await c.startInstall(testModel);
+    expect(downloader.calls, 0);
+    expect(c.installationOf(testModel).errorMessage, contains('Espaço'));
+  });
+
+  test('chamadas repetidas não iniciam downloads duplicados', () async {
+    final downloader = FakeDownloader();
+    final c = make(downloader: downloader);
+    await c.initialize();
+    await Future.wait([
+      c.startInstall(testModel),
+      c.startInstall(testModel),
+      c.startInstall(testModel),
+    ]);
+    expect(downloader.calls, 1);
+  });
+
+  test('arquivo com nome final sem verificação nunca conta como instalado',
+      () async {
+    await storage.ensureDirectory(testModel);
+    await storage.finalFile(testModel).writeAsBytes(List.filled(1000, 1));
+    final hasher = FakeHasher('expected-sha');
+    final c = make(hasher: hasher);
+    await c.initialize();
+    expect(c.installationOf(testModel).status, InstallStatus.paused);
+    expect(await storage.finalFile(testModel).exists(), isFalse);
+    expect(await storage.partialLength(testModel), 1000);
+    // Retomar verifica antes de aceitar.
+    await c.startInstall(testModel);
+    expect(hasher.calls, 1);
+    expect(c.installationOf(testModel).status, InstallStatus.installed);
+  });
+
+  test('registro "instalado" com arquivo ausente é desfeito', () async {
+    await repo.saveInstallation(
+      const ModelInstallation(
+        modelId: 'test-model',
+        status: InstallStatus.installed,
+        verifiedSha256: 'expected-sha',
+      ),
+    );
+    final c = make();
+    await c.initialize();
+    expect(c.installationOf(testModel).status, InstallStatus.notInstalled);
+    expect(c.installedPathOf(testModel), isNull);
+  });
+
+  test('remover apaga os arquivos, o registro e descarrega antes', () async {
+    final c = make();
+    var unloaded = false;
+    c.beforeRemove = (_) async => unloaded = true;
+    await c.initialize();
+    await c.startInstall(testModel);
+    await c.remove(testModel);
+    expect(unloaded, isTrue);
+    expect(await storage.directoryFor(testModel).exists(), isFalse);
+    expect(repo.rows.containsKey(testModel.id), isFalse);
+    expect(provider.unregistered, hasLength(1));
+    expect(c.installationOf(testModel).status, InstallStatus.notInstalled);
+  });
+}
