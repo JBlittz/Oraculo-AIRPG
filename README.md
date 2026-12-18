@@ -303,3 +303,30 @@ versionar `*.jks`/`*.keystore`/`key.properties`.
 ## Release 1.0
 
 Um push de tag `v*` gera o APK e o publica numa release do GitHub.
+
+## Licença e contribuições
+
+O código do Oráculo é software livre sob a **GNU GPL v3.0** (arquivo
+`LICENSE`): quem distribuir uma versão modificada deve manter a mesma licença
+e abrir o código-fonte. Os modelos de IA **não** fazem parte do repositório; o
+app baixa cada um da sua fonte, sob a licença própria dele (Gemma 4 e Qwen3:
+Apache 2.0; SDXS-512: OpenRAIL++, conforme as páginas dos modelos no Hugging
+Face).
+
+**O projeto é aberto para que tragam sistemas próprios.** O motor de regras é do
+app (`lib/engine/`), e os mundos só dão contexto, tema e tom, então dá para:
+
+- **Criar um mundo:** acrescentar uma `WorldDefinition` em `lib/engine/world.dart`
+  e listá-la em `builtInWorlds` (premissa, regras do mundo, locais, facções,
+  inimigos, marcos, tipos de dano, classes ou sugestões de classe e, se houver
+  classes, os marcos da história por classe). Siga o modelo de Cinzas de
+  Velmora e de Ecos de Neon e mantenha o texto resumido, como lista de consulta.
+- **Propor outro sistema de regras:** o motor é Dart puro e testado (dados,
+  perícias, personagem, combate). Mudanças de regra devem vir com testes em
+  `test/`, e o Mestre continua sem escrever números: ele pede operações e
+  `application/rpg/tool_executor.dart` as executa.
+
+Antes de enviar uma contribuição, rode `flutter analyze` e `flutter test`. O
+conteúdo dos mundos incluídos (textos de ambientação) está sob a mesma GPL-3.0,
+salvo aviso em contrário. Quem contribui com um mundo concorda em
+licenciá-lo igualmente.
