@@ -2,21 +2,28 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/dependencies.dart';
 import '../../app/theme.dart';
+import '../../application/chat/chat_controller.dart';
 import '../../domain/ai/local_ai_provider.dart';
 import '../../domain/entities/inference_settings.dart';
 
-Future<void> showInferenceSettingsSheet(BuildContext context) {
+/// Com `chat`, a folha também mostra as opções desta mesa (modo direto).
+Future<void> showInferenceSettingsSheet(
+  BuildContext context, {
+  ChatController? chat,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => const _InferenceSettingsSheet(),
+    builder: (_) => _InferenceSettingsSheet(chat: chat),
   );
 }
 
 /// Exibe apenas os parâmetros que o runtime ativo declara suportar.
 class _InferenceSettingsSheet extends StatefulWidget {
-  const _InferenceSettingsSheet();
+  const _InferenceSettingsSheet({this.chat});
+
+  final ChatController? chat;
 
   @override
   State<_InferenceSettingsSheet> createState() =>
@@ -66,6 +73,23 @@ class _InferenceSettingsSheetState extends State<_InferenceSettingsSheet> {
               'Configurações de inferência',
               style: Theme.of(context).textTheme.titleLarge,
             ),
+            if (widget.chat != null && widget.chat!.sessionId != null)
+              ListenableBuilder(
+                listenable: widget.chat!,
+                builder: (context, _) => SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Modo direto'),
+                  subtitle: const Text(
+                    'Só nesta mesa. Ligado: o Mestre escreve menos por '
+                    'parágrafo e devolve a vez a você com mais frequência. '
+                    'Desligado: narração normal.',
+                  ),
+                  value: widget.chat!.session?.directMode ?? false,
+                  onChanged: widget.chat!.isBusy
+                      ? null
+                      : (v) => widget.chat!.setDirectMode(v),
+                ),
+              ),
             const SizedBox(height: 4),
             const Text(
               'Valores "padrão" usam a configuração que acompanha o arquivo do modelo.',

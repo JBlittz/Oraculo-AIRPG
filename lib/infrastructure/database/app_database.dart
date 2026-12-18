@@ -19,6 +19,13 @@ class ChatSessions extends Table {
   TextColumn get worldId => text().nullable()();
   TextColumn get characterJson => text().nullable()();
   TextColumn get combatJson => text().nullable()();
+  TextColumn get worldDoc => text().nullable()();
+  TextColumn get storyPlan => text().nullable()();
+  TextColumn get setupStatus => text().withDefault(const Constant('ready'))();
+  IntColumn get setupStep => integer().withDefault(const Constant(0))();
+  TextColumn get setupError => text().nullable()();
+  TextColumn get setupInput => text().nullable()();
+  BoolColumn get directMode => boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -114,7 +121,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'airpg'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -132,6 +139,15 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(chatSessions, chatSessions.combatJson);
         await m.createTable(generatedImages);
         await m.createIndex(idxImagesSessionTime);
+      }
+      if (from < 4) {
+        await m.addColumn(chatSessions, chatSessions.worldDoc);
+        await m.addColumn(chatSessions, chatSessions.storyPlan);
+        await m.addColumn(chatSessions, chatSessions.setupStatus);
+        await m.addColumn(chatSessions, chatSessions.setupStep);
+        await m.addColumn(chatSessions, chatSessions.setupError);
+        await m.addColumn(chatSessions, chatSessions.setupInput);
+        await m.addColumn(chatSessions, chatSessions.directMode);
       }
     },
     beforeOpen: (details) async {

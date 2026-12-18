@@ -7,6 +7,7 @@ import '../../app/theme.dart';
 import '../../application/chat/chat_controller.dart';
 import '../../application/images/image_service.dart';
 import '../../engine/character.dart';
+import '../../engine/progression.dart';
 import '../../engine/skills.dart';
 import '../chat/image_viewer.dart';
 import 'portrait.dart';
@@ -320,17 +321,64 @@ class _Skills extends StatelessWidget {
               ),
             ),
           ),
-          for (final s in g.value)
-            ListTile(
-              dense: true,
-              title: Text(s.label),
-              trailing: Text(
-                _signed(character.skillValue(s.id)),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
+          for (final s in g.value) _SkillRow(character: character, skill: s),
         ],
       ],
+    );
+  }
+}
+
+/// Uma perícia: bônus colorido (verde positivo, vermelho negativo), nível e
+/// quantos usos faltam para subir. Nível 0 é o valor inicial; cada melhora
+/// por treino soma 1.
+class _SkillRow extends StatelessWidget {
+  const _SkillRow({required this.character, required this.skill});
+
+  final Character character;
+  final SkillDef skill;
+
+  @override
+  Widget build(BuildContext context) {
+    final value = character.skillValue(skill.id);
+    final state = character.skills[skill.id];
+    final level = state?.trainings ?? 0;
+    final uses = state?.uses ?? 0;
+    final needed = usesForNextImprovement(skill.id, level);
+    final color = value > 0
+        ? AppColors.success
+        : value < 0
+        ? AppColors.danger
+        : null;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(skill.label, style: const TextStyle(fontSize: 14)),
+                Text(
+                  'Nível $level · $uses/$needed até o nível ${level + 1}',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 11.5,
+                    height: 1.2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            _signed(value),
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 15,
+              color: color,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -343,14 +391,23 @@ class _Items extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final equipped = [
-      for (final e in character.equipment.entries) '${e.key.label}: ${e.value.name}',
+      for (final e in character.equipment.entries)
+        '${e.key.label}: ${e.value.name}',
       for (final a in character.accessories) 'Acessório: ${a.name}',
     ];
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         const _Section('Equipado'),
-        if (equipped.isEmpty) const _Empty() else for (final t in equipped) ListTile(dense: true, title: Text(t)),
+        if (equipped.isEmpty)
+          const _Empty()
+        else
+          for (final t in equipped)
+            ListTile(
+              dense: true,
+              visualDensity: const VisualDensity(vertical: -3),
+              title: Text(t),
+            ),
         const _Section('Inventário'),
         if (character.inventory.isEmpty)
           const _Empty()
@@ -358,6 +415,7 @@ class _Items extends StatelessWidget {
           for (final i in character.inventory)
             ListTile(
               dense: true,
+              visualDensity: const VisualDensity(vertical: -3),
               title: Text(i.quantity > 1 ? '${i.quantity}× ${i.name}' : i.name),
               subtitle: i.isWeapon
                   ? Text('${i.damageDice} ${i.damageType}')

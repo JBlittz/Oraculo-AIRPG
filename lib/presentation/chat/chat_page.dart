@@ -21,6 +21,7 @@ import 'campaign_background.dart';
 import 'campaign_sheet.dart';
 import 'context_ring.dart';
 import 'image_viewer.dart';
+import 'roll_card.dart';
 import '../widgets/model_status.dart';
 import '../widgets/motion.dart';
 import '../widgets/status_dot.dart';
@@ -86,9 +87,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       _input.text = draft;
       _savedDraft = draft;
     }
-    if (mounted &&
-        (_chat.session?.isRpg ?? false) &&
-        _chat.messages.isEmpty) {
+    if (mounted && (_chat.session?.isRpg ?? false) && _chat.messages.isEmpty) {
       await _chat.begin();
     }
   }
@@ -199,6 +198,12 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               ),
             ),
             actions: [
+              if (session?.isRpg ?? false)
+                IconButton(
+                  tooltip: 'Ficha do personagem',
+                  onPressed: _openSheet,
+                  icon: const Icon(Icons.person_outline_rounded),
+                ),
               ContextRing(
                 usage: _chat.contextUsage,
                 onPressed: () => showCampaignSheet(
@@ -263,7 +268,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   focusNode: _focus,
                   enabled: hasModel && _chat.phase != ChatPhase.loadingModel,
                   canSend: !_chat.isBusy,
-                  generating: _chat.phase == ChatPhase.generating ||
+                  generating:
+                      _chat.phase == ChatPhase.generating ||
                       _chat.phase == ChatPhase.generatingImage,
                   onSend: _send,
                   onStop: _chat.stop,
@@ -293,9 +299,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         Row(
           children: [
             StatusDot(
-              color: hasModel
-                  ? runtimeColor(runtime.state)
-                  : AppColors.danger,
+              color: hasModel ? runtimeColor(runtime.state) : AppColors.danger,
               size: 7,
             ),
             const SizedBox(width: 6),
@@ -354,14 +358,20 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     ];
   }
 
+  void _openSheet() {
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => CharacterSheetPage(chat: _chat),
+        ),
+      ),
+    );
+  }
+
   void _onMenu(String value) {
     switch (value) {
       case 'sheet':
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => CharacterSheetPage(chat: _chat),
-          ),
-        );
+        _openSheet();
       case 'rename':
         unawaited(_rename());
       case 'color':
@@ -369,7 +379,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       case 'lock':
         unawaited(_chat.toggleBackgroundLock());
       case 'params':
-        unawaited(showInferenceSettingsSheet(context));
+        unawaited(showInferenceSettingsSheet(context, chat: _chat));
       case 'delete':
         unawaited(_delete());
     }
@@ -430,6 +440,13 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
             chat: _chat,
           ),
           MessageRole.event => _EventCard(text: m.content),
+          MessageRole.roll => RollCard(
+            key: ValueKey('roll-${m.id}'),
+            operation: m.content,
+            onRoll: () async {
+              await _chat.rollPending(m.id);
+            },
+          ),
           _ => _MessageBubble(message: m),
         };
         return FadeSlideIn(key: ValueKey(m.id), animate: isNew, child: child);
@@ -595,9 +612,7 @@ class _ImagePlaceholder extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Gerando imagem${kind == null ? '' : ': ${kind!.label}'}…',
-              ),
+              Text('Gerando imagem${kind == null ? '' : ': ${kind!.label}'}…'),
               const SizedBox(height: 10),
               ValueListenableBuilder<double?>(
                 valueListenable: progress,
@@ -844,7 +859,10 @@ class _Composer extends StatelessWidget {
                       listenable: controller,
                       builder: (context, _) => IconButton.filled(
                         tooltip: 'Enviar',
-                        onPressed: enabled && canSend && controller.text.trim().isNotEmpty
+                        onPressed:
+                            enabled &&
+                                canSend &&
+                                controller.text.trim().isNotEmpty
                             ? onSend
                             : null,
                         icon: const Icon(Icons.arrow_upward_rounded),

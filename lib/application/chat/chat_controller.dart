@@ -11,6 +11,7 @@ import '../../domain/entities/chat_message.dart';
 import '../../domain/entities/chat_session.dart';
 import '../../domain/entities/memory_note.dart';
 import '../../domain/repositories/chat_repository.dart';
+import '../../engine/skills.dart';
 import '../../engine/world.dart';
 import '../images/image_prompt.dart';
 import '../images/image_service.dart';
@@ -179,7 +180,8 @@ class ChatController extends ChangeNotifier {
 
   Future<String> loadDraft() => _repository.loadDraft(_sessionId);
 
-  Future<void> saveDraft(String text) => _repository.saveDraft(_sessionId, text);
+  Future<void> saveDraft(String text) =>
+      _repository.saveDraft(_sessionId, text);
 
   // ---- contexto ----
 
@@ -237,6 +239,7 @@ class ChatController extends ChangeNotifier {
       _sessionId = sessionId;
       _session = created;
     }
+    await _dropPendingRolls();
     final userMessage = ChatMessage(
       id: newId(),
       sessionId: sessionId,
@@ -266,8 +269,8 @@ class ChatController extends ChangeNotifier {
       role: MessageRole.system,
       content:
           'A aventura começa agora. Apresente a cena inicial'
-          '${world == null ? '' : ' em ${world.startLocation}'} e convide o '
-          'jogador a agir.',
+          '${world == null || world.startLocation.isEmpty ? '' : ' em ${world.startLocation}'}'
+          ' (apresente antes o mundo em poucas frases) e convide o jogador a agir.',
       createdAt: DateTime.now(),
     );
     await _repository.addMessage(opening);
@@ -433,9 +436,7 @@ class ChatController extends ChangeNotifier {
             chunks++;
             buffer.write(text);
             final soFar = buffer.toString();
-            if (interruptForImage &&
-                offer == null &&
-                soFar.contains(']]')) {
+            if (interruptForImage && offer == null && soFar.contains(']]')) {
               offer = ReplyProtocol.leadingImageOffer(soFar);
               if (offer != null) {
                 unawaited(provider.cancelGeneration());
@@ -531,36 +532,176 @@ class ChatController extends ChangeNotifier {
       _session = await _repository.getSession(sessionId);
     }
 
-    // Operações do motor de regras.
+    // Operações do motor de regras. Testes, ataques e habilidades viram
+    // cartões para o jogador rolar; o resto se aplica na hora.
     var narrateAgain = false;
     final session = _session;
     final character = session?.character;
     final world = worldById(session?.worldId);
     if (character != null && world != null && parsed.tools.isNotEmpty) {
-      final state = RpgState(
-        world: world,
-        character: character,
-        combat: session!.combat,
-      );
-      final run = _tools.run(state, parsed.tools);
-      await _repository.saveCharacter(sessionId, character);
-      await _repository.saveCombat(sessionId, state.combat);
-      _session = await _repository.getSession(sessionId);
-      if (run.cards.isNotEmpty) {
-        final event = ChatMessage(
-          id: newId(),
-          sessionId: sessionId,
-          role: MessageRole.event,
-          content: run.cards.join('\n'),
-          createdAt: DateTime.now(),
+      final immediate = [
+        for (final c in parsed.tools)
+          if (!ToolExecutor.rolled.contains(c.name)) c,
+      ];
+      final rolls = [
+        for (final c in parsed.tools)
+          if (ToolExecutor.rolled.contains(c.name)) c,
+      ].take(maxPendingRolls).toList();
+      final errors = <String>[];
+      if (immediate.isNotEmpty) {
+        final state = RpgState(
+          world: world,
+          character: character,
+          combat: session!.combat,
         );
-        await _repository.addMessage(event);
-        _messages.add(event);
+        final run = _tools.run(state, immediate);
+        await _repository.saveCharacter(sessionId, character);
+        await _repository.saveCombat(sessionId, state.combat);
+        _session = await _repository.getSession(sessionId);
+        if (run.cards.isNotEmpty) await _addEvent(sessionId, run.cards);
+        errors.addAll(run.errors);
+        narrateAgain = run.needsNarration;
       }
-      narrateAgain = run.needsNarration;
+      var queued = 0;
+      for (final call in rolls) {
+        final problem = _checkRoll(call);
+        if (problem != null) {
+          errors.add(problem);
+          continue;
+        }
+        await _addRoll(sessionId, call);
+        queued++;
+      }
+      // Com rolagens na tela, a narração espera o jogador rolar.
+      if (queued > 0) narrateAgain = false;
+      if (errors.isNotEmpty) await _addSystemNote(sessionId, errors);
     }
     _notify();
     return _Follow(offer: parsed.image, narrateAgain: narrateAgain);
+  }
+
+  // ---- rolagens do jogador ----
+
+  /// Máximo de cartões de rolagem por resposta do Mestre.
+  static const int maxPendingRolls = 3;
+
+  /// Cartões de rolagem esperando o jogador.
+  List<ChatMessage> get pendingRolls => [
+    for (final m in _messages)
+      if (m.role == MessageRole.roll) m,
+  ];
+
+  /// Verifica o que dá para saber antes de pôr o cartão na tela.
+  String? _checkRoll(ToolCall c) {
+    final session = _session;
+    if (c.name == 'TESTE' && findSkill(c.arg(0)) == null) {
+      return 'Não aplicado (TESTE): perícia inexistente "${c.arg(0)}".';
+    }
+    if (c.name != 'TESTE' && session?.combat == null) {
+      return 'Não aplicado (${c.name}): não há combate em andamento.';
+    }
+    return null;
+  }
+
+  Future<void> _addRoll(String sessionId, ToolCall c) async {
+    final m = ChatMessage(
+      id: newId(),
+      sessionId: sessionId,
+      role: MessageRole.roll,
+      content: [c.name, ...c.args].join('|'),
+      createdAt: DateTime.now(),
+    );
+    await _repository.addMessage(m);
+    _messages.add(m);
+  }
+
+  Future<void> _addEvent(String sessionId, List<String> cards) async {
+    final event = ChatMessage(
+      id: newId(),
+      sessionId: sessionId,
+      role: MessageRole.event,
+      content: cards.join('\n'),
+      createdAt: DateTime.now(),
+    );
+    await _repository.addMessage(event);
+    _messages.add(event);
+  }
+
+  /// Aviso silencioso ao Mestre (não aparece na tela nem gera narração).
+  Future<void> _addSystemNote(String sessionId, List<String> errors) async {
+    final note = ChatMessage(
+      id: newId(),
+      sessionId: sessionId,
+      role: MessageRole.system,
+      content:
+          '[Sistema] ${errors.join(' ')} Não repita estas operações e '
+          'continue a narrar.',
+      createdAt: DateTime.now(),
+    );
+    await _repository.addMessage(note);
+    _messages.add(note);
+  }
+
+  /// Descarta cartões de rolagem que o jogador ignorou.
+  Future<void> _dropPendingRolls() async {
+    final stale = pendingRolls;
+    if (stale.isEmpty) return;
+    for (final m in stale) {
+      await _repository.deleteMessage(m.id);
+    }
+    _messages.removeWhere((m) => m.role == MessageRole.roll);
+  }
+
+  /// O jogador tocou em "Rolar": o motor executa a operação. Quando era a
+  /// última rolagem pendente, o Mestre narra o desfecho.
+  Future<bool> rollPending(String messageId) async {
+    final id = _sessionId;
+    final session = _session;
+    final character = session?.character;
+    final world = worldById(session?.worldId);
+    if (id == null || character == null || world == null || isBusy) {
+      return false;
+    }
+    final index = _messages.indexWhere(
+      (m) => m.id == messageId && m.role == MessageRole.roll,
+    );
+    if (index < 0) return false;
+    final roll = _messages[index];
+    final parts = roll.content.split('|');
+    final call = ToolCall(parts.first, parts.sublist(1));
+
+    final model = _runtime.selectedModel;
+    if (model == null) return false;
+    await _repository.deleteMessage(roll.id);
+    _messages.removeAt(index);
+
+    final state = RpgState(
+      world: world,
+      character: character,
+      combat: session!.combat,
+    );
+    final run = _tools.run(state, [call]);
+    await _repository.saveCharacter(id, character);
+    await _repository.saveCombat(id, state.combat);
+    _session = await _repository.getSession(id);
+    if (run.cards.isNotEmpty) await _addEvent(id, run.cards);
+    if (run.errors.isNotEmpty) await _addSystemNote(id, run.errors);
+    _notify();
+
+    final more = pendingRolls.isNotEmpty;
+    if (more || !run.needsNarration) return true;
+    if (!await _prepare()) return true;
+    await _runTurn(id, model.id);
+    return true;
+  }
+
+  /// Liga ou desliga o modo direto desta mesa.
+  Future<void> setDirectMode(bool value) async {
+    final id = _sessionId;
+    if (id == null) return;
+    await _repository.setDirectMode(id, value);
+    _session = await _repository.getSession(id);
+    _notify();
   }
 
   // ---- imagens ----
@@ -721,7 +862,11 @@ class ChatController extends ChangeNotifier {
   }
 
   /// Uma chamada isolada ao modelo, fora do chat da campanha.
-  Future<String> _oneShot(String conversationId, String system, String user) async {
+  Future<String> _oneShot(
+    String conversationId,
+    String system,
+    String user,
+  ) async {
     final buffer = StringBuffer();
     await for (final event in _runtime.activeProvider!.generate(
       GenerationRequest(
@@ -854,7 +999,7 @@ class ChatController extends ChangeNotifier {
     final s = _session;
     return PromptRegistry.find(s?.promptId, s?.promptVersion) ??
         (s?.isRpg ?? false
-            ? PromptRegistry.gameMasterRpgV1
+            ? PromptRegistry.gameMasterRpgV2
             : PromptRegistry.current);
   }
 
@@ -869,14 +1014,17 @@ class ChatController extends ChangeNotifier {
     if (world != null && character != null) {
       base = RpgPrompt.compose(
         base: base,
-        world: world,
+        worldText: s!.worldDoc ?? world.promptSummary(),
         character: character,
-        combat: s!.combat,
+        plan: s.storyPlan,
+        combat: s.combat,
       );
     }
+    if (s?.directMode ?? false) base += '\n\n${RpgPrompt.directModeText}';
     final style = s?.imageStyle;
     if (style != null && style.isNotEmpty) {
-      base += '\n\nEstilo visual das imagens desta campanha: $style. '
+      base +=
+          '\n\nEstilo visual das imagens desta campanha: $style. '
           'Use o mesmo estilo ao pedir novas imagens.';
     }
     final withMemory = AdventureMemory.compose(

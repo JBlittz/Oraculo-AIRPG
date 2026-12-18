@@ -4,12 +4,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/dependencies.dart';
 import '../../app/theme.dart';
-import '../../application/prompts/prompt_registry.dart';
+import '../../application/campaign/campaign_request.dart';
 import '../../engine/world.dart';
-import '../chat/chat_page.dart';
+import 'campaign_setup_page.dart';
 
-/// Escolha do tipo de aventura: livre (só conversa) ou com regras (mundo,
-/// ficha, dados e combate).
+/// Nova aventura: um mundo pronto (Cinzas de Velmora, Ecos de Neon) ou o
+/// mundo livre, descrito pelo jogador. A ficha existe nos três e o sistema
+/// de regras é sempre o do app; o mundo só dá contexto, tema e tom.
 class NewCampaignPage extends StatefulWidget {
   const NewCampaignPage({super.key});
 
@@ -18,53 +19,62 @@ class NewCampaignPage extends StatefulWidget {
 }
 
 class _NewCampaignPageState extends State<NewCampaignPage> {
-  final WorldDefinition _world = cinzasDeVelmora;
-  bool _rules = false;
-  late CharacterClass _class = _world.classes.first;
+  WorldDefinition? _world;
+  CharacterClass? _class;
   final _name = TextEditingController();
+  final _customWorld = TextEditingController();
+  final _className = TextEditingController();
   final _look = TextEditingController();
   final _story = TextEditingController();
   bool _starting = false;
 
+  bool get _free => _world?.id == mundoLivre.id;
+
   @override
   void dispose() {
     _name.dispose();
+    _customWorld.dispose();
+    _className.dispose();
     _look.dispose();
     _story.dispose();
     super.dispose();
   }
 
-  void _openFree() {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => const ChatPage()),
-    );
+  void _pick(WorldDefinition w) {
+    setState(() {
+      _world = w;
+      _class = w.hasClasses ? w.classes.first : null;
+    });
   }
 
-  Future<void> _startRules() async {
-    final name = _name.text.trim();
-    if (name.isEmpty || _starting) return;
+  bool get _canStart {
+    if (_world == null || _starting || _name.text.trim().isEmpty) return false;
+    if (_world!.hasClasses) return true;
+    if (_className.text.trim().isEmpty) return false;
+    return !_free || _customWorld.text.trim().isNotEmpty;
+  }
+
+  Future<void> _start() async {
+    final world = _world;
+    if (world == null || !_canStart) return;
     setState(() => _starting = true);
     final deps = AppScope.of(context);
-    final hero = _world.createCharacter(
-      cls: _class,
-      name: name,
-      appearance: _look.text.trim(),
-      background: _story.text.trim(),
-    );
-    final prompt = PromptRegistry.gameMasterRpgV1;
-    final session = await deps.chatRepository.createSession(
-      title: _world.name,
-      modelId: deps.runtime.selectedModel?.id,
-      promptId: prompt.id,
-      promptVersion: prompt.version,
-      worldId: _world.id,
-      character: hero,
+    final id = await deps.campaigns.start(
+      CampaignRequest(
+        worldId: world.id,
+        name: _name.text.trim(),
+        classId: _class?.id,
+        className: _class?.name ?? _className.text.trim(),
+        customWorld: _customWorld.text.trim(),
+        appearance: _look.text.trim(),
+        background: _story.text.trim(),
+      ),
     );
     if (!mounted) return;
     unawaited(
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
-          builder: (_) => ChatPage(sessionId: session.id),
+          builder: (_) => CampaignSetupPage(sessionId: id),
         ),
       ),
     );
@@ -72,27 +82,36 @@ class _NewCampaignPageState extends State<NewCampaignPage> {
 
   @override
   Widget build(BuildContext context) {
+    final world = _world;
+    const muted = TextStyle(color: AppColors.textSecondary, height: 1.4);
     return Scaffold(
       appBar: AppBar(title: const Text('Nova aventura')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          _ModeCard(
-            icon: Icons.forum_outlined,
-            title: 'Aventura livre',
-            subtitle: 'Só conversa, sem ficha.',
-            selected: false,
-            onTap: _openFree,
-          ),
-          const SizedBox(height: 10),
-          _ModeCard(
-            icon: Icons.casino_outlined,
-            title: _world.name,
-            subtitle: 'Mundo pronto, ficha, dados e combate.',
-            selected: _rules,
-            onTap: () => setState(() => _rules = true),
-          ),
-          if (_rules) ...[
+          for (final w in [...builtInWorlds, mundoLivre]) ...[
+            _ModeCard(
+              icon: w.id == mundoLivre.id
+                  ? Icons.edit_note_rounded
+                  : Icons.casino_outlined,
+              title: w.id == mundoLivre.id ? 'Aventura livre' : w.name,
+              subtitle: w.id == mundoLivre.id
+                  ? 'Você descreve o mundo e a classe.'
+                  : w.tagline,
+              selected: world?.id == w.id,
+              onTap: () => _pick(w),
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (world != null) ...[
+            const SizedBox(height: 10),
+            if (world.synopsis.isNotEmpty) Text(world.synopsis, style: muted),
+            if (_free)
+              const Text(
+                'O mundo e a classe usam o mesmo sistema de regras das outras '
+                'campanhas. O texto do mundo é só contexto, tema e tom.',
+                style: muted,
+              ),
             const SizedBox(height: 20),
             TextField(
               controller: _name,
@@ -101,29 +120,71 @@ class _NewCampaignPageState extends State<NewCampaignPage> {
               decoration: const InputDecoration(labelText: 'Nome'),
               onChanged: (_) => setState(() {}),
             ),
-            const SizedBox(height: 8),
-            Text('Classe', style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final c in _world.classes)
-                  ChoiceChip(
-                    label: Text(c.name),
-                    selected: c == _class,
-                    onSelected: (_) => setState(() => _class = c),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _class.summary,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                height: 1.4,
+            if (_free) ...[
+              const SizedBox(height: 8),
+              TextField(
+                controller: _customWorld,
+                maxLength: 600,
+                maxLines: 5,
+                decoration: const InputDecoration(
+                  labelText: 'Mundo',
+                  alignLabelWithHint: true,
+                  helperText:
+                      'Resumido, só o importante: época, lugar, tom, '
+                      'facções, ameaças. Poucas repetições, como uma lista '
+                      'de consulta.',
+                  helperMaxLines: 3,
+                ),
+                onChanged: (_) => setState(() {}),
               ),
-            ),
+            ],
+            const SizedBox(height: 8),
+            if (world.hasClasses) ...[
+              Text('Classe', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final c in world.classes)
+                    ChoiceChip(
+                      label: Text(c.name),
+                      selected: c == _class,
+                      onSelected: (_) => setState(() => _class = c),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(_class?.summary ?? '', style: muted),
+            ] else ...[
+              TextField(
+                controller: _className,
+                maxLength: 120,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Classe',
+                  helperText:
+                      'O app monta a ficha dentro das regras, do jeito '
+                      'mais justo para a classe descrita.',
+                  helperMaxLines: 2,
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+              if (world.classSuggestions.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final c in world.classSuggestions)
+                      ActionChip(
+                        label: Text(c),
+                        onPressed: () => setState(() => _className.text = c),
+                      ),
+                  ],
+                ),
+              ],
+            ],
             const SizedBox(height: 16),
             TextField(
               controller: _look,
@@ -144,10 +205,8 @@ class _NewCampaignPageState extends State<NewCampaignPage> {
             ),
             const SizedBox(height: 16),
             FilledButton(
-              onPressed: _name.text.trim().isEmpty || _starting
-                  ? null
-                  : _startRules,
-              child: const Text('Começar'),
+              onPressed: _canStart ? _start : null,
+              child: const Text('Continuar'),
             ),
           ],
         ],

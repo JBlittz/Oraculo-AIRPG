@@ -415,6 +415,111 @@ void main() {
     });
   });
 
+  group('rolagens do jogador', () {
+    Future<ChatController> rpg({bool direct = false}) async {
+      final hero = cinzasDeVelmora.createCharacter(
+        cls: juramentado,
+        name: 'Ana',
+      );
+      final s = await chats.createSession(
+        title: 'Velmora',
+        promptId: 'game_master_rpg',
+        promptVersion: 2,
+        worldId: cinzasDeVelmora.id,
+        character: hero,
+      );
+      final chat = ChatController(
+        repository: chats,
+        runtime: runtime,
+        images: images,
+        sessionId: s.id,
+      )..askImagePermission = (_) async => true;
+      await chat.load();
+      if (direct) await chat.setDirectMode(true);
+      return chat;
+    }
+
+    test('teste vira cartão: nada rola nem narra até o jogador tocar',
+        () async {
+      provider.script.addAll([
+        ['Há um rastro no chão.\n[[TESTE: Percepção | 12]]'],
+        ['Você nota pegadas frescas.'],
+      ]);
+      final chat = await rpg();
+      await chat.send('Examino o chão.');
+
+      expect(provider.requests, hasLength(1));
+      expect(chat.pendingRolls, hasLength(1));
+      var saved = await chats.recentMessages(chat.sessionId!);
+      expect(saved.map((m) => m.role), [
+        MessageRole.user,
+        MessageRole.master,
+        MessageRole.roll,
+      ]);
+
+      await chat.rollPending(chat.pendingRolls.single.id);
+      expect(chat.pendingRolls, isEmpty);
+      saved = await chats.recentMessages(chat.sessionId!);
+      expect(saved.map((m) => m.role), [
+        MessageRole.user,
+        MessageRole.master,
+        MessageRole.event,
+        MessageRole.master,
+      ]);
+      expect(provider.requests.last.userMessage, startsWith('[Sistema]'));
+      chat.dispose();
+    });
+
+    test('rolagem ignorada some quando o jogador escreve outra coisa',
+        () async {
+      provider.script.addAll([
+        ['Um estalo.\n[[TESTE: Furtividade | 15]]'],
+        ['Silêncio.'],
+      ]);
+      final chat = await rpg();
+      await chat.send('Escuto.');
+      expect(chat.pendingRolls, hasLength(1));
+      await chat.send('Na verdade, fico parado.');
+      expect(chat.pendingRolls, isEmpty);
+      final saved = await chats.recentMessages(chat.sessionId!);
+      expect(saved.where((m) => m.role == MessageRole.roll), isEmpty);
+      chat.dispose();
+    });
+
+    test('operação inválida não gera cartão nem nova mensagem do Mestre',
+        () async {
+      provider.script.addAll([
+        ['Um lobo.\n[[INIMIGO: Lobo | PV muito | 10 | 2 | 1d6 | fisico]]'],
+      ]);
+      final chat = await rpg();
+      await chat.send('Avanço.');
+      final saved = await chats.recentMessages(chat.sessionId!);
+      expect(saved.map((m) => m.role), [
+        MessageRole.user,
+        MessageRole.master,
+        MessageRole.system,
+      ]);
+      expect(saved.last.content, contains('Não aplicado (INIMIGO)'));
+      expect(provider.requests, hasLength(1));
+      chat.dispose();
+    });
+
+    test('modo direto entra no prompt da mesa', () async {
+      provider.script.add(['Sim.']);
+      final chat = await rpg(direct: true);
+      await chat.send('Oi.');
+      expect(provider.requests.single.systemPrompt, contains('MODO DIRETO'));
+      await chat.setDirectMode(false);
+      provider.script.add(['Ok.']);
+      await chat.send('De novo.');
+      expect(
+        provider.requests.last.systemPrompt,
+        isNot(contains('MODO DIRETO')),
+      );
+      chat.dispose();
+    });
+  });
+
   group('contexto pequeno', () {
     test('prompt maior que a janela: erro claro, nada é enviado', () async {
       await runtime.updateSettings(

@@ -256,7 +256,49 @@ prompt do Mestre é do app.
   só fixa PV/PM, ganhos por nível, habilidade-base e as regras de validação).
 - **Simplificação:** a iniciativa é exibida, mas os inimigos agem depois do
   jogador em cada rodada.
-- O jogador não rola dados: o motor rola.
+- **Rolagens na tela:** testes, ataques e habilidades pedidos pelo Mestre viram
+  um cartão com o botão "Rolar". O número do d20 troca depressa e desacelera
+  (efeito de cassino), mas isso é só visual: a rolagem real é feita pelo motor
+  de regras ao tocar. As demais operações (inimigo, item, XP, dano do cenário…)
+  se aplicam sozinhas. Operações recusadas por regra (`Não aplicado…`) não viram
+  cartão nem nova narração: o Mestre só recebe um aviso silencioso. Cartões
+  ignorados somem quando o jogador escreve outra mensagem.
+- **Modo direto** (por mesa, em "Parâmetros de inferência"): o Mestre escreve
+  menos por parágrafo e devolve a vez ao jogador com mais frequência.
+- **Ficha:** perícias com bônus colorido (verde/vermelho), nível (0 = valor
+  inicial; +1 a cada melhora por treino) e usos até o próximo nível. Botão de
+  ficha ao lado do anel de contexto.
+
+## Mundos e criação da campanha
+
+Três opções em "Nova aventura": **Cinzas de Velmora**, **Ecos de Neon** (Nova
+Kyoto, 2189; cyberpunk adulto) e **Aventura livre** (o jogador escreve o mundo e
+a classe). O sistema de regras é sempre o do app; o mundo só dá contexto, tema e
+tom. Ao continuar, o app abre uma tela de carregamento em três etapas (mundo,
+classe, jogador) que roda fora da tela:
+
+1. **Mundo:** só na aventura livre a IA resume o texto do jogador num documento
+   de consulta (≤1500 caracteres). Os mundos prontos usam os dados do app.
+2. **Classe:** Velmora usa as quatro classes prontas. Ecos de Neon e a aventura
+   livre pedem uma classe em texto; a IA propõe a ficha e o app **corrige tudo
+   que sair das regras** (`engine/custom_class.dart`: PV/PM, perícias, arma,
+   armadura); se a IA falhar, vale uma classe segura.
+3. **Jogador:** a IA lê aparência e história e escreve 3 a 5 ajustes secretos
+   ao plano da campanha. O plano (marcos por classe + ajustes) vai ao prompt do
+   Mestre como "PLANO SECRETO" e não aparece ao jogador.
+
+Se a criação falhar ou o app for fechado no meio, a campanha aparece na lista
+como "falhou" e a tela permite tentar de novo. **Não há notificação do
+sistema:** ao terminar, a tela de carregamento abre o chat se ainda estiver
+aberta; senão a campanha fica pronta na lista de aventuras recentes.
+
+## Assinatura do APK
+
+O release usa o keystore indicado por `android/key.properties` (local) ou pelos
+secrets do GitHub `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`. Sem eles, o APK sai com a chave de
+debug (que muda a cada build e impede atualizar um app já instalado). Nunca
+versionar `*.jks`/`*.keystore`/`key.properties`.
 
 ## Release 1.0
 

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../application/campaign/campaign_builder.dart';
 import '../application/images/image_service.dart';
 import '../application/models/model_installation_controller.dart';
 import '../application/runtime/model_runtime_controller.dart';
@@ -30,6 +31,7 @@ class AppDependencies {
     required this.runtime,
     required this.images,
     required this.providers,
+    required this.campaigns,
   });
 
   final AppDatabase database;
@@ -38,6 +40,7 @@ class AppDependencies {
   final ModelRuntimeController runtime;
   final ImageService images;
   final Map<String, LocalAIProvider> providers;
+  final CampaignBuilder campaigns;
 
   static Future<AppDependencies> create() async {
     final db = AppDatabase();
@@ -76,6 +79,8 @@ class AppDependencies {
       storage: FileImageStorage(await getApplicationSupportDirectory()),
       chats: chats,
     );
+    final campaigns = CampaignBuilder(repository: chats, runtime: runtime);
+    await campaigns.recover();
     await installations.initialize();
     await runtime.initialize();
     await images.initialize();
@@ -86,6 +91,7 @@ class AppDependencies {
       runtime: runtime,
       images: images,
       providers: providers,
+      campaigns: campaigns,
     );
   }
 }

@@ -1,8 +1,25 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Assinatura de release: lê android/key.properties (uso local) ou variáveis de
+// ambiente (CI). Sem nenhuma das duas, assina com a chave de debug, que muda de
+// máquina para máquina e impede atualizar um APK já instalado.
+val keyProps = Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun signingValue(prop: String, env: String): String? =
+    keyProps.getProperty(prop) ?: System.getenv(env)
+val releaseStoreFile = signingValue("storeFile", "ANDROID_KEYSTORE_PATH")
+val hasReleaseKey = releaseStoreFile != null &&
+    file(releaseStoreFile).exists() &&
+    signingValue("storePassword", "ANDROID_KEYSTORE_PASSWORD") != null &&
+    signingValue("keyAlias", "ANDROID_KEY_ALIAS") != null
 
 android {
     namespace = "dev.jblittz.airpg"
@@ -34,11 +51,27 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(releaseStoreFile!!)
+                storePassword = signingValue("storePassword", "ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "ANDROID_KEY_ALIAS")
+                // Sem senha própria da chave, vale a do keystore (padrão do keytool/PKCS12).
+                keyPassword = signingValue("keyPassword", "ANDROID_KEY_PASSWORD")
+                    ?: signingValue("storePassword", "ANDROID_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseKey) {
+                signingConfigs.getByName("release")
+            } else {
+                // Sem chave configurada: debug, para `flutter run --release` funcionar.
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

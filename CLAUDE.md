@@ -16,6 +16,13 @@
 - Modelo recomendado/padrão: Gemma 4 E2B (`ModelCatalog.defaultModel`). Os
   modelos ficam no armazenamento privado do app (`files/models`), fora do
   backup; desinstalar o app apaga todos.
+- Criação de campanha: `application/campaign/CampaignBuilder` (mundo → classe
+  → jogador, em segundo plano; estado em `ChatSessions.setupStatus`); a tela
+  `CampaignSetupPage` só mostra o carregamento. O plano secreto nunca é exibido.
+  Mundos em `engine/world.dart` (`builtInWorlds`, `mundoLivre`); classes
+  próprias passam por `engine/custom_class.dart`.
+- Testes/ataques/habilidades do Mestre viram mensagens `MessageRole.roll`
+  (cartão "Rolar"); o motor só rola ao toque (`ChatController.rollPending`).
 - Texto exibido no app não usa a voz do assistente (nada de "eu...", "[Inferência]").
 - `lib/engine/`: motor de regras em Dart puro (dados, perícias, personagem,
   combate, mundo). O Mestre nunca escreve números: pede operações

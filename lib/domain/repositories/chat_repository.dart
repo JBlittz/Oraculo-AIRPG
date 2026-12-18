@@ -16,6 +16,11 @@ abstract interface class ChatRepository {
     int? promptVersion,
     String? worldId,
     Character? character,
+    String? worldDoc,
+    String? storyPlan,
+    SetupStatus setupStatus = SetupStatus.ready,
+    int setupStep = 0,
+    String? setupInput,
   });
   Future<void> renameSession(String id, String title);
   Future<void> deleteSession(String id);
@@ -36,6 +41,9 @@ abstract interface class ChatRepository {
   /// Persiste a mensagem e atualiza `updatedAt` (e o modelo) da sessão.
   Future<void> addMessage(ChatMessage message);
 
+  /// Remove uma mensagem (por exemplo, uma rolagem pendente já resolvida).
+  Future<void> deleteMessage(String messageId);
+
   /// Pontos importantes da aventura, do mais antigo ao mais novo.
   Future<List<MemoryNote>> memoryNotes(String sessionId);
   Future<void> addMemoryNote(MemoryNote note);
@@ -43,6 +51,21 @@ abstract interface class ChatRepository {
   Future<void> deleteMemoryNote(String id);
 
   // Estado da campanha.
+  Future<void> saveWorldDoc(String sessionId, String? doc);
+  Future<void> saveStoryPlan(String sessionId, String? plan);
+  Future<void> setDirectMode(String sessionId, bool value);
+
+  /// Campanhas que ficaram "criando" quando o app foi encerrado passam a
+  /// "falhou" (podem ser refeitas).
+  Future<void> failStaleSetups();
+
+  /// Etapa e situação da criação da campanha.
+  Future<void> saveSetup(
+    String sessionId, {
+    required SetupStatus status,
+    required int step,
+    String? error,
+  });
   Future<void> saveBackground(String sessionId, BackgroundSpec? spec);
   Future<void> setBackgroundLocked(String sessionId, bool locked);
   Future<void> saveImageStyle(String sessionId, String? style);

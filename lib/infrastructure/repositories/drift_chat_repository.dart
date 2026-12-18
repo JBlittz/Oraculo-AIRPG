@@ -58,6 +58,11 @@ class DriftChatRepository implements ChatRepository {
     int? promptVersion,
     String? worldId,
     Character? character,
+    String? worldDoc,
+    String? storyPlan,
+    SetupStatus setupStatus = SetupStatus.ready,
+    int setupStep = 0,
+    String? setupInput,
   }) async {
     final now = DateTime.now();
     final row = SessionRow(
@@ -69,6 +74,12 @@ class DriftChatRepository implements ChatRepository {
       promptId: promptId,
       promptVersion: promptVersion,
       backgroundLocked: false,
+      setupStatus: setupStatus.name,
+      setupStep: setupStep,
+      setupInput: setupInput,
+      directMode: false,
+      worldDoc: worldDoc,
+      storyPlan: storyPlan,
       worldId: worldId,
       characterJson: character == null ? null : jsonEncode(character.toJson()),
     );
@@ -91,9 +102,9 @@ class DriftChatRepository implements ChatRepository {
       _db.generatedImages,
     )..where((i) => i.sessionId.equals(id))).go();
     await (_db.delete(_db.chatSessions)..where((s) => s.id.equals(id))).go();
-    await (_db.delete(_db.appSettings)
-          ..where((s) => s.key.equals(_draftKey(id))))
-        .go();
+    await (_db.delete(
+      _db.appSettings,
+    )..where((s) => s.key.equals(_draftKey(id)))).go();
   });
 
   @override
@@ -225,6 +236,48 @@ class DriftChatRepository implements ChatRepository {
     );
   });
 
+  @override
+  Future<void> deleteMessage(String messageId) =>
+      (_db.delete(_db.chatMessages)..where((m) => m.id.equals(messageId))).go();
+
+  @override
+  Future<void> saveWorldDoc(String sessionId, String? doc) =>
+      _update(sessionId, ChatSessionsCompanion(worldDoc: Value(doc)));
+
+  @override
+  Future<void> saveStoryPlan(String sessionId, String? plan) =>
+      _update(sessionId, ChatSessionsCompanion(storyPlan: Value(plan)));
+
+  @override
+  Future<void> setDirectMode(String sessionId, bool value) =>
+      _update(sessionId, ChatSessionsCompanion(directMode: Value(value)));
+
+  @override
+  Future<void> failStaleSetups() =>
+      (_db.update(
+        _db.chatSessions,
+      )..where((s) => s.setupStatus.equals(SetupStatus.creating.name))).write(
+        ChatSessionsCompanion(
+          setupStatus: Value(SetupStatus.failed.name),
+          setupError: const Value('A criação foi interrompida.'),
+        ),
+      );
+
+  @override
+  Future<void> saveSetup(
+    String sessionId, {
+    required SetupStatus status,
+    required int step,
+    String? error,
+  }) => _update(
+    sessionId,
+    ChatSessionsCompanion(
+      setupStatus: Value(status.name),
+      setupStep: Value(step),
+      setupError: Value(error),
+    ),
+  );
+
   Future<void> _update(String id, ChatSessionsCompanion values) => (_db.update(
     _db.chatSessions,
   )..where((s) => s.id.equals(id))).write(values);
@@ -234,13 +287,17 @@ class DriftChatRepository implements ChatRepository {
       _update(
         sessionId,
         ChatSessionsCompanion(
-          backgroundJson: Value(spec == null ? null : jsonEncode(spec.toJson())),
+          backgroundJson: Value(
+            spec == null ? null : jsonEncode(spec.toJson()),
+          ),
         ),
       );
 
   @override
-  Future<void> setBackgroundLocked(String sessionId, bool locked) =>
-      _update(sessionId, ChatSessionsCompanion(backgroundLocked: Value(locked)));
+  Future<void> setBackgroundLocked(String sessionId, bool locked) => _update(
+    sessionId,
+    ChatSessionsCompanion(backgroundLocked: Value(locked)),
+  );
 
   @override
   Future<void> saveImageStyle(String sessionId, String? style) =>
@@ -306,7 +363,8 @@ class DriftChatRepository implements ChatRepository {
       _db.generatedImages,
     )..where((i) => i.id.equals(imageId))).go();
     await (_db.delete(_db.chatMessages)..where(
-          (m) => m.role.equals(MessageRole.image.name) & m.content.equals(imageId),
+          (m) =>
+              m.role.equals(MessageRole.image.name) & m.content.equals(imageId),
         ))
         .go();
   });
@@ -368,6 +426,13 @@ class DriftChatRepository implements ChatRepository {
       worldId: r.worldId,
       character: character,
       combat: combat,
+      worldDoc: r.worldDoc,
+      storyPlan: r.storyPlan,
+      setupStatus: SetupStatus.fromStorage(r.setupStatus),
+      setupStep: r.setupStep,
+      setupError: r.setupError,
+      setupInput: r.setupInput,
+      directMode: r.directMode,
     );
   }
 

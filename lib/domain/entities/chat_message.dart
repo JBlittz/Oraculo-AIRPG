@@ -12,12 +12,16 @@ enum MessageRole {
   /// fala do sistema.
   event,
 
+  /// Rolagem pedida pelo Mestre, esperando o jogador tocar em "Rolar". O
+  /// conteúdo é a operação (`TESTE|Percepção|15`). Não vai ao contexto.
+  roll,
+
   /// Instrução interna do app ao Mestre (por exemplo, abrir a campanha).
   /// Não aparece na tela; vai ao contexto.
   system;
 
   /// Entra no histórico enviado ao modelo.
-  bool get inContext => this != image;
+  bool get inContext => this != image && this != roll;
 
   /// Aparece na conversa.
   bool get visible => this != system;
@@ -27,8 +31,10 @@ enum MessageRole {
 
   String get storageKey => name;
 
-  static MessageRole fromStorage(String value) => MessageRole.values
-      .firstWhere((r) => r.name == value, orElse: () => MessageRole.master);
+  static MessageRole fromStorage(String value) => MessageRole.values.firstWhere(
+    (r) => r.name == value,
+    orElse: () => MessageRole.master,
+  );
 }
 
 enum MessageStatus {

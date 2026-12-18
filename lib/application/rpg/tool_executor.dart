@@ -18,12 +18,20 @@ class RpgState {
 
 /// Resultado de uma rodada de operações.
 class ToolRun {
-  ToolRun({required this.cards, required this.needsNarration});
+  ToolRun({
+    required this.cards,
+    required this.needsNarration,
+    this.errors = const [],
+  });
 
   /// Linhas do cartão de rolagem, na ordem em que aconteceram.
   final List<String> cards;
 
-  /// O Mestre precisa narrar o desfecho (houve rolagem, dano ou erro).
+  /// Operações recusadas (`Não aplicado (NOME): motivo`). Não viram cartão
+  /// nem nova narração: o app só avisa o Mestre, em silêncio.
+  final List<String> errors;
+
+  /// O Mestre precisa narrar o desfecho (houve rolagem ou dano).
   final bool needsNarration;
 
   bool get isEmpty => cards.isEmpty;
@@ -37,25 +45,31 @@ class ToolExecutor {
   final DiceRoller _roller;
 
   static const Set<String> _narrated = {
-    'TESTE', 'ATAQUE', 'HABILIDADE', 'DANO', 'CAIDO',
+    'TESTE',
+    'ATAQUE',
+    'HABILIDADE',
+    'DANO',
+    'CAIDO',
   };
+
+  /// Operações que o jogador rola na tela (as demais se aplicam sozinhas).
+  static const Set<String> rolled = {'TESTE', 'ATAQUE', 'HABILIDADE'};
 
   ToolRun run(RpgState state, List<ToolCall> calls) {
     final cards = <String>[];
+    final errors = <String>[];
     var narrate = false;
     for (final call in calls) {
       try {
         cards.addAll(_dispatch(state, call));
         if (_narrated.contains(call.name)) narrate = true;
       } on RuleViolation catch (e) {
-        cards.add('Não aplicado (${call.name}): ${e.message}');
-        narrate = true;
+        errors.add('Não aplicado (${call.name}): ${e.message}');
       } on FormatException catch (e) {
-        cards.add('Não aplicado (${call.name}): ${e.message}');
-        narrate = true;
+        errors.add('Não aplicado (${call.name}): ${e.message}');
       }
     }
-    return ToolRun(cards: cards, needsNarration: narrate);
+    return ToolRun(cards: cards, needsNarration: narrate, errors: errors);
   }
 
   List<String> _dispatch(RpgState s, ToolCall c) {
@@ -97,7 +111,9 @@ class ToolExecutor {
   }
 
   static int _int(String s, String what) {
-    final v = int.tryParse(s.trim().replaceAll('−', '-').replaceAll('+', ''));
+    // Tolerante: "PV 100" e "CD: 15" valem como 100 e 15.
+    final m = RegExp(r'-?\d+').firstMatch(s.replaceAll('−', '-'));
+    final v = m == null ? null : int.tryParse(m.group(0)!);
     if (v == null) throw FormatException('$what inválido: "$s".');
     return v;
   }
@@ -136,7 +152,8 @@ class ToolExecutor {
     if (mode == RollMode.normal && prof != null && prof.advantage) {
       mode = RollMode.advantage;
     }
-    final modifier = ch.skillValue(skill.id) + (prof?.bonus ?? 0) + circumstantial;
+    final modifier =
+        ch.skillValue(skill.id) + (prof?.bonus ?? 0) + circumstantial;
     final t = rollD20Test(_roller, modifier: modifier, target: cd, mode: mode);
     final shown = hiddenAdvantage && mode == RollMode.advantage
         ? '${t.natural}'
@@ -185,12 +202,7 @@ class ToolExecutor {
     final target = _target(s, c, 0);
     final combat = s.combat!;
     final ch = s.character;
-    final r = combat.playerAttack(
-      _roller,
-      ch,
-      target,
-      mode: _modeFrom(c, 1),
-    );
+    final r = combat.playerAttack(_roller, ch, target, mode: _modeFrom(c, 1));
     final t = r.attack.test;
     final cards = [
       'Ataque contra ${target.name}: ${_natural(t)} ${signed(r.modifier)} = '
@@ -270,10 +282,7 @@ class ToolExecutor {
     final ch = s.character;
     final order = combat.order();
     final actors = [...combat.enemies.where((e) => e.canAct)]
-      ..sort(
-        (a, b) =>
-            order.indexOf(a.name).compareTo(order.indexOf(b.name)),
-      );
+      ..sort((a, b) => order.indexOf(a.name).compareTo(order.indexOf(b.name)));
     for (final enemy in actors) {
       if (ch.status != CharacterStatus.active) break;
       final r = combat.enemyAttack(_roller, enemy, ch);
@@ -293,7 +302,7 @@ class ToolExecutor {
           cards.add(
             o.devastating
                 ? 'Você cai com 0 PV. Golpe devastador: a morte instantânea '
-                    'é possível.'
+                      'é possível.'
                 : 'Você cai com 0 PV.',
           );
         }
@@ -341,10 +350,12 @@ class ToolExecutor {
       damageType: damageType,
       initiativeBonus: init,
       // Os Ecos do mundo embutido: vulneráveis a fogo, imunes a psíquico.
-      immune: s.world.id == 'cinzas_de_velmora' && _plain(name).startsWith('eco')
+      immune:
+          s.world.id == 'cinzas_de_velmora' && _plain(name).startsWith('eco')
           ? {'psiquico'}
           : {},
-      vulnerable: s.world.id == 'cinzas_de_velmora' && _plain(name).startsWith('eco')
+      vulnerable:
+          s.world.id == 'cinzas_de_velmora' && _plain(name).startsWith('eco')
           ? {'fogo'}
           : {},
     );
@@ -355,9 +366,7 @@ class ToolExecutor {
       final up = s.character.recordSkillUse('iniciativa');
       cards.add('Combate iniciado. Iniciativa: ${combat.playerInitiative}');
       if (up != null) {
-        cards.add(
-          'Treino: Iniciativa sobe para ${signed(up.newValue)}',
-        );
+        cards.add('Treino: Iniciativa sobe para ${signed(up.newValue)}');
       }
     } else {
       enemy.initiative = _roller.rollDie(20) + enemy.initiativeBonus;
@@ -383,7 +392,7 @@ class ToolExecutor {
       cards.add(
         o.devastating
             ? 'Você cai com 0 PV. Golpe devastador: a morte instantânea é '
-                'possível.'
+                  'possível.'
             : 'Você cai com 0 PV.',
       );
     }
@@ -436,7 +445,11 @@ class ToolExecutor {
     }
     final q = _qty(c.arg(1));
     s.character.addItem(
-      Item(id: '${DateTime.now().microsecondsSinceEpoch}', name: name, quantity: q),
+      Item(
+        id: '${DateTime.now().microsecondsSinceEpoch}',
+        name: name,
+        quantity: q,
+      ),
     );
     return ['Item: +$q $name'];
   }
@@ -504,7 +517,9 @@ class ToolExecutor {
 
   List<String> _improve(RpgState s, ToolCall c) {
     final skill = findSkill(c.arg(0));
-    if (skill == null) throw RuleViolation('Perícia inexistente: "${c.arg(0)}".');
+    if (skill == null) {
+      throw RuleViolation('Perícia inexistente: "${c.arg(0)}".');
+    }
     if (c.arg(2).isEmpty) throw const RuleViolation('Diga o motivo.');
     final delta = _int(c.arg(1), 'Mudança');
     final v = s.character.improveSkill(skill.id, delta);

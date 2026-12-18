@@ -152,6 +152,89 @@ class $ChatSessionsTable extends ChatSessions
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _worldDocMeta = const VerificationMeta(
+    'worldDoc',
+  );
+  @override
+  late final GeneratedColumn<String> worldDoc = GeneratedColumn<String>(
+    'world_doc',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _storyPlanMeta = const VerificationMeta(
+    'storyPlan',
+  );
+  @override
+  late final GeneratedColumn<String> storyPlan = GeneratedColumn<String>(
+    'story_plan',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _setupStatusMeta = const VerificationMeta(
+    'setupStatus',
+  );
+  @override
+  late final GeneratedColumn<String> setupStatus = GeneratedColumn<String>(
+    'setup_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('ready'),
+  );
+  static const VerificationMeta _setupStepMeta = const VerificationMeta(
+    'setupStep',
+  );
+  @override
+  late final GeneratedColumn<int> setupStep = GeneratedColumn<int>(
+    'setup_step',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _setupErrorMeta = const VerificationMeta(
+    'setupError',
+  );
+  @override
+  late final GeneratedColumn<String> setupError = GeneratedColumn<String>(
+    'setup_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _setupInputMeta = const VerificationMeta(
+    'setupInput',
+  );
+  @override
+  late final GeneratedColumn<String> setupInput = GeneratedColumn<String>(
+    'setup_input',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _directModeMeta = const VerificationMeta(
+    'directMode',
+  );
+  @override
+  late final GeneratedColumn<bool> directMode = GeneratedColumn<bool>(
+    'direct_mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("direct_mode" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -167,6 +250,13 @@ class $ChatSessionsTable extends ChatSessions
     worldId,
     characterJson,
     combatJson,
+    worldDoc,
+    storyPlan,
+    setupStatus,
+    setupStep,
+    setupError,
+    setupInput,
+    directMode,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -275,6 +365,51 @@ class $ChatSessionsTable extends ChatSessions
         combatJson.isAcceptableOrUnknown(data['combat_json']!, _combatJsonMeta),
       );
     }
+    if (data.containsKey('world_doc')) {
+      context.handle(
+        _worldDocMeta,
+        worldDoc.isAcceptableOrUnknown(data['world_doc']!, _worldDocMeta),
+      );
+    }
+    if (data.containsKey('story_plan')) {
+      context.handle(
+        _storyPlanMeta,
+        storyPlan.isAcceptableOrUnknown(data['story_plan']!, _storyPlanMeta),
+      );
+    }
+    if (data.containsKey('setup_status')) {
+      context.handle(
+        _setupStatusMeta,
+        setupStatus.isAcceptableOrUnknown(
+          data['setup_status']!,
+          _setupStatusMeta,
+        ),
+      );
+    }
+    if (data.containsKey('setup_step')) {
+      context.handle(
+        _setupStepMeta,
+        setupStep.isAcceptableOrUnknown(data['setup_step']!, _setupStepMeta),
+      );
+    }
+    if (data.containsKey('setup_error')) {
+      context.handle(
+        _setupErrorMeta,
+        setupError.isAcceptableOrUnknown(data['setup_error']!, _setupErrorMeta),
+      );
+    }
+    if (data.containsKey('setup_input')) {
+      context.handle(
+        _setupInputMeta,
+        setupInput.isAcceptableOrUnknown(data['setup_input']!, _setupInputMeta),
+      );
+    }
+    if (data.containsKey('direct_mode')) {
+      context.handle(
+        _directModeMeta,
+        directMode.isAcceptableOrUnknown(data['direct_mode']!, _directModeMeta),
+      );
+    }
     return context;
   }
 
@@ -336,6 +471,34 @@ class $ChatSessionsTable extends ChatSessions
         DriftSqlType.string,
         data['${effectivePrefix}combat_json'],
       ),
+      worldDoc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}world_doc'],
+      ),
+      storyPlan: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}story_plan'],
+      ),
+      setupStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}setup_status'],
+      )!,
+      setupStep: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}setup_step'],
+      )!,
+      setupError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}setup_error'],
+      ),
+      setupInput: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}setup_input'],
+      ),
+      directMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}direct_mode'],
+      )!,
     );
   }
 
@@ -359,6 +522,13 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
   final String? worldId;
   final String? characterJson;
   final String? combatJson;
+  final String? worldDoc;
+  final String? storyPlan;
+  final String setupStatus;
+  final int setupStep;
+  final String? setupError;
+  final String? setupInput;
+  final bool directMode;
   const SessionRow({
     required this.id,
     required this.title,
@@ -373,6 +543,13 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     this.worldId,
     this.characterJson,
     this.combatJson,
+    this.worldDoc,
+    this.storyPlan,
+    required this.setupStatus,
+    required this.setupStep,
+    this.setupError,
+    this.setupInput,
+    required this.directMode,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -406,6 +583,21 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     if (!nullToAbsent || combatJson != null) {
       map['combat_json'] = Variable<String>(combatJson);
     }
+    if (!nullToAbsent || worldDoc != null) {
+      map['world_doc'] = Variable<String>(worldDoc);
+    }
+    if (!nullToAbsent || storyPlan != null) {
+      map['story_plan'] = Variable<String>(storyPlan);
+    }
+    map['setup_status'] = Variable<String>(setupStatus);
+    map['setup_step'] = Variable<int>(setupStep);
+    if (!nullToAbsent || setupError != null) {
+      map['setup_error'] = Variable<String>(setupError);
+    }
+    if (!nullToAbsent || setupInput != null) {
+      map['setup_input'] = Variable<String>(setupInput);
+    }
+    map['direct_mode'] = Variable<bool>(directMode);
     return map;
   }
 
@@ -440,6 +632,21 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       combatJson: combatJson == null && nullToAbsent
           ? const Value.absent()
           : Value(combatJson),
+      worldDoc: worldDoc == null && nullToAbsent
+          ? const Value.absent()
+          : Value(worldDoc),
+      storyPlan: storyPlan == null && nullToAbsent
+          ? const Value.absent()
+          : Value(storyPlan),
+      setupStatus: Value(setupStatus),
+      setupStep: Value(setupStep),
+      setupError: setupError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(setupError),
+      setupInput: setupInput == null && nullToAbsent
+          ? const Value.absent()
+          : Value(setupInput),
+      directMode: Value(directMode),
     );
   }
 
@@ -462,6 +669,13 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       worldId: serializer.fromJson<String?>(json['worldId']),
       characterJson: serializer.fromJson<String?>(json['characterJson']),
       combatJson: serializer.fromJson<String?>(json['combatJson']),
+      worldDoc: serializer.fromJson<String?>(json['worldDoc']),
+      storyPlan: serializer.fromJson<String?>(json['storyPlan']),
+      setupStatus: serializer.fromJson<String>(json['setupStatus']),
+      setupStep: serializer.fromJson<int>(json['setupStep']),
+      setupError: serializer.fromJson<String?>(json['setupError']),
+      setupInput: serializer.fromJson<String?>(json['setupInput']),
+      directMode: serializer.fromJson<bool>(json['directMode']),
     );
   }
   @override
@@ -481,6 +695,13 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       'worldId': serializer.toJson<String?>(worldId),
       'characterJson': serializer.toJson<String?>(characterJson),
       'combatJson': serializer.toJson<String?>(combatJson),
+      'worldDoc': serializer.toJson<String?>(worldDoc),
+      'storyPlan': serializer.toJson<String?>(storyPlan),
+      'setupStatus': serializer.toJson<String>(setupStatus),
+      'setupStep': serializer.toJson<int>(setupStep),
+      'setupError': serializer.toJson<String?>(setupError),
+      'setupInput': serializer.toJson<String?>(setupInput),
+      'directMode': serializer.toJson<bool>(directMode),
     };
   }
 
@@ -498,6 +719,13 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     Value<String?> worldId = const Value.absent(),
     Value<String?> characterJson = const Value.absent(),
     Value<String?> combatJson = const Value.absent(),
+    Value<String?> worldDoc = const Value.absent(),
+    Value<String?> storyPlan = const Value.absent(),
+    String? setupStatus,
+    int? setupStep,
+    Value<String?> setupError = const Value.absent(),
+    Value<String?> setupInput = const Value.absent(),
+    bool? directMode,
   }) => SessionRow(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -518,6 +746,13 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
         ? characterJson.value
         : this.characterJson,
     combatJson: combatJson.present ? combatJson.value : this.combatJson,
+    worldDoc: worldDoc.present ? worldDoc.value : this.worldDoc,
+    storyPlan: storyPlan.present ? storyPlan.value : this.storyPlan,
+    setupStatus: setupStatus ?? this.setupStatus,
+    setupStep: setupStep ?? this.setupStep,
+    setupError: setupError.present ? setupError.value : this.setupError,
+    setupInput: setupInput.present ? setupInput.value : this.setupInput,
+    directMode: directMode ?? this.directMode,
   );
   SessionRow copyWithCompanion(ChatSessionsCompanion data) {
     return SessionRow(
@@ -546,6 +781,21 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       combatJson: data.combatJson.present
           ? data.combatJson.value
           : this.combatJson,
+      worldDoc: data.worldDoc.present ? data.worldDoc.value : this.worldDoc,
+      storyPlan: data.storyPlan.present ? data.storyPlan.value : this.storyPlan,
+      setupStatus: data.setupStatus.present
+          ? data.setupStatus.value
+          : this.setupStatus,
+      setupStep: data.setupStep.present ? data.setupStep.value : this.setupStep,
+      setupError: data.setupError.present
+          ? data.setupError.value
+          : this.setupError,
+      setupInput: data.setupInput.present
+          ? data.setupInput.value
+          : this.setupInput,
+      directMode: data.directMode.present
+          ? data.directMode.value
+          : this.directMode,
     );
   }
 
@@ -564,7 +814,14 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
           ..write('imageStyle: $imageStyle, ')
           ..write('worldId: $worldId, ')
           ..write('characterJson: $characterJson, ')
-          ..write('combatJson: $combatJson')
+          ..write('combatJson: $combatJson, ')
+          ..write('worldDoc: $worldDoc, ')
+          ..write('storyPlan: $storyPlan, ')
+          ..write('setupStatus: $setupStatus, ')
+          ..write('setupStep: $setupStep, ')
+          ..write('setupError: $setupError, ')
+          ..write('setupInput: $setupInput, ')
+          ..write('directMode: $directMode')
           ..write(')'))
         .toString();
   }
@@ -584,6 +841,13 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     worldId,
     characterJson,
     combatJson,
+    worldDoc,
+    storyPlan,
+    setupStatus,
+    setupStep,
+    setupError,
+    setupInput,
+    directMode,
   );
   @override
   bool operator ==(Object other) =>
@@ -601,7 +865,14 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
           other.imageStyle == this.imageStyle &&
           other.worldId == this.worldId &&
           other.characterJson == this.characterJson &&
-          other.combatJson == this.combatJson);
+          other.combatJson == this.combatJson &&
+          other.worldDoc == this.worldDoc &&
+          other.storyPlan == this.storyPlan &&
+          other.setupStatus == this.setupStatus &&
+          other.setupStep == this.setupStep &&
+          other.setupError == this.setupError &&
+          other.setupInput == this.setupInput &&
+          other.directMode == this.directMode);
 }
 
 class ChatSessionsCompanion extends UpdateCompanion<SessionRow> {
@@ -618,6 +889,13 @@ class ChatSessionsCompanion extends UpdateCompanion<SessionRow> {
   final Value<String?> worldId;
   final Value<String?> characterJson;
   final Value<String?> combatJson;
+  final Value<String?> worldDoc;
+  final Value<String?> storyPlan;
+  final Value<String> setupStatus;
+  final Value<int> setupStep;
+  final Value<String?> setupError;
+  final Value<String?> setupInput;
+  final Value<bool> directMode;
   final Value<int> rowid;
   const ChatSessionsCompanion({
     this.id = const Value.absent(),
@@ -633,6 +911,13 @@ class ChatSessionsCompanion extends UpdateCompanion<SessionRow> {
     this.worldId = const Value.absent(),
     this.characterJson = const Value.absent(),
     this.combatJson = const Value.absent(),
+    this.worldDoc = const Value.absent(),
+    this.storyPlan = const Value.absent(),
+    this.setupStatus = const Value.absent(),
+    this.setupStep = const Value.absent(),
+    this.setupError = const Value.absent(),
+    this.setupInput = const Value.absent(),
+    this.directMode = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ChatSessionsCompanion.insert({
@@ -649,6 +934,13 @@ class ChatSessionsCompanion extends UpdateCompanion<SessionRow> {
     this.worldId = const Value.absent(),
     this.characterJson = const Value.absent(),
     this.combatJson = const Value.absent(),
+    this.worldDoc = const Value.absent(),
+    this.storyPlan = const Value.absent(),
+    this.setupStatus = const Value.absent(),
+    this.setupStep = const Value.absent(),
+    this.setupError = const Value.absent(),
+    this.setupInput = const Value.absent(),
+    this.directMode = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -668,6 +960,13 @@ class ChatSessionsCompanion extends UpdateCompanion<SessionRow> {
     Expression<String>? worldId,
     Expression<String>? characterJson,
     Expression<String>? combatJson,
+    Expression<String>? worldDoc,
+    Expression<String>? storyPlan,
+    Expression<String>? setupStatus,
+    Expression<int>? setupStep,
+    Expression<String>? setupError,
+    Expression<String>? setupInput,
+    Expression<bool>? directMode,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -684,6 +983,13 @@ class ChatSessionsCompanion extends UpdateCompanion<SessionRow> {
       if (worldId != null) 'world_id': worldId,
       if (characterJson != null) 'character_json': characterJson,
       if (combatJson != null) 'combat_json': combatJson,
+      if (worldDoc != null) 'world_doc': worldDoc,
+      if (storyPlan != null) 'story_plan': storyPlan,
+      if (setupStatus != null) 'setup_status': setupStatus,
+      if (setupStep != null) 'setup_step': setupStep,
+      if (setupError != null) 'setup_error': setupError,
+      if (setupInput != null) 'setup_input': setupInput,
+      if (directMode != null) 'direct_mode': directMode,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -702,6 +1008,13 @@ class ChatSessionsCompanion extends UpdateCompanion<SessionRow> {
     Value<String?>? worldId,
     Value<String?>? characterJson,
     Value<String?>? combatJson,
+    Value<String?>? worldDoc,
+    Value<String?>? storyPlan,
+    Value<String>? setupStatus,
+    Value<int>? setupStep,
+    Value<String?>? setupError,
+    Value<String?>? setupInput,
+    Value<bool>? directMode,
     Value<int>? rowid,
   }) {
     return ChatSessionsCompanion(
@@ -718,6 +1031,13 @@ class ChatSessionsCompanion extends UpdateCompanion<SessionRow> {
       worldId: worldId ?? this.worldId,
       characterJson: characterJson ?? this.characterJson,
       combatJson: combatJson ?? this.combatJson,
+      worldDoc: worldDoc ?? this.worldDoc,
+      storyPlan: storyPlan ?? this.storyPlan,
+      setupStatus: setupStatus ?? this.setupStatus,
+      setupStep: setupStep ?? this.setupStep,
+      setupError: setupError ?? this.setupError,
+      setupInput: setupInput ?? this.setupInput,
+      directMode: directMode ?? this.directMode,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -764,6 +1084,27 @@ class ChatSessionsCompanion extends UpdateCompanion<SessionRow> {
     if (combatJson.present) {
       map['combat_json'] = Variable<String>(combatJson.value);
     }
+    if (worldDoc.present) {
+      map['world_doc'] = Variable<String>(worldDoc.value);
+    }
+    if (storyPlan.present) {
+      map['story_plan'] = Variable<String>(storyPlan.value);
+    }
+    if (setupStatus.present) {
+      map['setup_status'] = Variable<String>(setupStatus.value);
+    }
+    if (setupStep.present) {
+      map['setup_step'] = Variable<int>(setupStep.value);
+    }
+    if (setupError.present) {
+      map['setup_error'] = Variable<String>(setupError.value);
+    }
+    if (setupInput.present) {
+      map['setup_input'] = Variable<String>(setupInput.value);
+    }
+    if (directMode.present) {
+      map['direct_mode'] = Variable<bool>(directMode.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -786,6 +1127,13 @@ class ChatSessionsCompanion extends UpdateCompanion<SessionRow> {
           ..write('worldId: $worldId, ')
           ..write('characterJson: $characterJson, ')
           ..write('combatJson: $combatJson, ')
+          ..write('worldDoc: $worldDoc, ')
+          ..write('storyPlan: $storyPlan, ')
+          ..write('setupStatus: $setupStatus, ')
+          ..write('setupStep: $setupStep, ')
+          ..write('setupError: $setupError, ')
+          ..write('setupInput: $setupInput, ')
+          ..write('directMode: $directMode, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3000,6 +3348,13 @@ typedef $$ChatSessionsTableCreateCompanionBuilder =
       Value<String?> worldId,
       Value<String?> characterJson,
       Value<String?> combatJson,
+      Value<String?> worldDoc,
+      Value<String?> storyPlan,
+      Value<String> setupStatus,
+      Value<int> setupStep,
+      Value<String?> setupError,
+      Value<String?> setupInput,
+      Value<bool> directMode,
       Value<int> rowid,
     });
 typedef $$ChatSessionsTableUpdateCompanionBuilder =
@@ -3017,6 +3372,13 @@ typedef $$ChatSessionsTableUpdateCompanionBuilder =
       Value<String?> worldId,
       Value<String?> characterJson,
       Value<String?> combatJson,
+      Value<String?> worldDoc,
+      Value<String?> storyPlan,
+      Value<String> setupStatus,
+      Value<int> setupStep,
+      Value<String?> setupError,
+      Value<String?> setupInput,
+      Value<bool> directMode,
       Value<int> rowid,
     });
 
@@ -3152,6 +3514,41 @@ class $$ChatSessionsTableFilterComposer
 
   ColumnFilters<String> get combatJson => $composableBuilder(
     column: $table.combatJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get worldDoc => $composableBuilder(
+    column: $table.worldDoc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get storyPlan => $composableBuilder(
+    column: $table.storyPlan,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get setupStatus => $composableBuilder(
+    column: $table.setupStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get setupStep => $composableBuilder(
+    column: $table.setupStep,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get setupError => $composableBuilder(
+    column: $table.setupError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get setupInput => $composableBuilder(
+    column: $table.setupInput,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get directMode => $composableBuilder(
+    column: $table.directMode,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3304,6 +3701,41 @@ class $$ChatSessionsTableOrderingComposer
     column: $table.combatJson,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get worldDoc => $composableBuilder(
+    column: $table.worldDoc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get storyPlan => $composableBuilder(
+    column: $table.storyPlan,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get setupStatus => $composableBuilder(
+    column: $table.setupStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get setupStep => $composableBuilder(
+    column: $table.setupStep,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get setupError => $composableBuilder(
+    column: $table.setupError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get setupInput => $composableBuilder(
+    column: $table.setupInput,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get directMode => $composableBuilder(
+    column: $table.directMode,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ChatSessionsTableAnnotationComposer
@@ -3363,6 +3795,35 @@ class $$ChatSessionsTableAnnotationComposer
 
   GeneratedColumn<String> get combatJson => $composableBuilder(
     column: $table.combatJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get worldDoc =>
+      $composableBuilder(column: $table.worldDoc, builder: (column) => column);
+
+  GeneratedColumn<String> get storyPlan =>
+      $composableBuilder(column: $table.storyPlan, builder: (column) => column);
+
+  GeneratedColumn<String> get setupStatus => $composableBuilder(
+    column: $table.setupStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get setupStep =>
+      $composableBuilder(column: $table.setupStep, builder: (column) => column);
+
+  GeneratedColumn<String> get setupError => $composableBuilder(
+    column: $table.setupError,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get setupInput => $composableBuilder(
+    column: $table.setupInput,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get directMode => $composableBuilder(
+    column: $table.directMode,
     builder: (column) => column,
   );
 
@@ -3487,6 +3948,13 @@ class $$ChatSessionsTableTableManager
                 Value<String?> worldId = const Value.absent(),
                 Value<String?> characterJson = const Value.absent(),
                 Value<String?> combatJson = const Value.absent(),
+                Value<String?> worldDoc = const Value.absent(),
+                Value<String?> storyPlan = const Value.absent(),
+                Value<String> setupStatus = const Value.absent(),
+                Value<int> setupStep = const Value.absent(),
+                Value<String?> setupError = const Value.absent(),
+                Value<String?> setupInput = const Value.absent(),
+                Value<bool> directMode = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChatSessionsCompanion(
                 id: id,
@@ -3502,6 +3970,13 @@ class $$ChatSessionsTableTableManager
                 worldId: worldId,
                 characterJson: characterJson,
                 combatJson: combatJson,
+                worldDoc: worldDoc,
+                storyPlan: storyPlan,
+                setupStatus: setupStatus,
+                setupStep: setupStep,
+                setupError: setupError,
+                setupInput: setupInput,
+                directMode: directMode,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3519,6 +3994,13 @@ class $$ChatSessionsTableTableManager
                 Value<String?> worldId = const Value.absent(),
                 Value<String?> characterJson = const Value.absent(),
                 Value<String?> combatJson = const Value.absent(),
+                Value<String?> worldDoc = const Value.absent(),
+                Value<String?> storyPlan = const Value.absent(),
+                Value<String> setupStatus = const Value.absent(),
+                Value<int> setupStep = const Value.absent(),
+                Value<String?> setupError = const Value.absent(),
+                Value<String?> setupInput = const Value.absent(),
+                Value<bool> directMode = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChatSessionsCompanion.insert(
                 id: id,
@@ -3534,6 +4016,13 @@ class $$ChatSessionsTableTableManager
                 worldId: worldId,
                 characterJson: characterJson,
                 combatJson: combatJson,
+                worldDoc: worldDoc,
+                storyPlan: storyPlan,
+                setupStatus: setupStatus,
+                setupStep: setupStep,
+                setupError: setupError,
+                setupInput: setupInput,
+                directMode: directMode,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

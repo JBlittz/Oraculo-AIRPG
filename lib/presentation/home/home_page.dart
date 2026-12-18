@@ -12,6 +12,7 @@ import '../../domain/entities/model_installation.dart';
 import '../../infrastructure/catalog/model_catalog.dart';
 import '../chat/chat_page.dart';
 import '../models/model_detail_page.dart';
+import '../rpg/campaign_setup_page.dart';
 import '../rpg/new_campaign_page.dart';
 import '../models/models_page.dart';
 import '../widgets/model_status.dart';
@@ -71,13 +72,16 @@ class HomePage extends StatelessWidget {
       Navigator.of(context)
           .push(MaterialPageRoute<void>(builder: (_) => const ModelsPage()));
 
-  static void _openNew(BuildContext context) => Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => const NewCampaignPage()),
-  );
+  static void _openNew(BuildContext context) => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => const NewCampaignPage()));
 
-  static void _openChat(BuildContext context, String? sessionId) =>
+  static void _openChat(BuildContext context, ChatSession s) =>
       Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => ChatPage(sessionId: sessionId)),
+        MaterialPageRoute<void>(
+          builder: (_) => s.isReady
+              ? ChatPage(sessionId: s.id)
+              : CampaignSetupPage(sessionId: s.id),
+        ),
       );
 }
 
@@ -456,7 +460,14 @@ class _RecentSessionsState extends State<_RecentSessions> {
                 overflow: TextOverflow.ellipsis,
               ),
               subtitle: Text(
-                s.lastMessagePreview?.replaceAll('\n', ' ') ?? 'Sem mensagens',
+                switch (s.setupStatus) {
+                  SetupStatus.creating => 'Criando mundo e ficha…',
+                  SetupStatus.failed =>
+                    'A criação falhou. Toque para tentar de novo.',
+                  SetupStatus.ready =>
+                    s.lastMessagePreview?.replaceAll('\n', ' ') ??
+                        'Sem mensagens',
+                },
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: AppColors.textSecondary),
@@ -468,7 +479,7 @@ class _RecentSessionsState extends State<_RecentSessions> {
                   fontSize: 12,
                 ),
               ),
-              onTap: () => HomePage._openChat(context, s.id),
+              onTap: () => HomePage._openChat(context, s),
               onLongPress: () => _confirmDelete(context, s),
             );
           },

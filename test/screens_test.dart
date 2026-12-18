@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:airpg/app/theme.dart';
 import 'package:airpg/app/dependencies.dart';
+import 'package:airpg/application/campaign/campaign_builder.dart';
 import 'package:airpg/application/images/image_service.dart';
 import 'package:airpg/application/models/model_installation_controller.dart';
 import 'package:airpg/application/runtime/model_runtime_controller.dart';
@@ -87,6 +88,7 @@ void main() {
       runtime: runtime,
       images: images,
       providers: {'fake': provider},
+      campaigns: CampaignBuilder(repository: chats, runtime: runtime),
     );
   });
 
@@ -103,28 +105,42 @@ void main() {
       AppScope(
         deps: deps,
         child: Builder(
-          builder: (context) => MaterialApp(
-            theme: buildAppTheme(),
-            home: home,
-          ),
+          builder: (context) => MaterialApp(theme: buildAppTheme(), home: home),
         ),
       ),
     );
   }
 
-  testWidgets('nova aventura: escolher a campanha com regras mostra o formulário',
-      (tester) async {
+  testWidgets('nova aventura: mundos prontos e livre pedem os campos certos', (
+    tester,
+  ) async {
     await pumpApp(tester, const NewCampaignPage());
+    tester.view.physicalSize = const Size(1080, 7000);
+    await tester.pump();
     expect(find.text('Aventura livre'), findsOneWidget);
+    expect(find.text('Ecos de Neon'), findsOneWidget);
+
     await tester.tap(find.text('Cinzas de Velmora'));
     await tester.pump();
-    expect(find.text('Classe'), findsOneWidget);
-    expect(find.text('Começar', skipOffstage: false), findsOneWidget);
+    expect(find.text('Classe', skipOffstage: false), findsOneWidget);
+
+    await tester.tap(find.text('Ecos de Neon'));
+    await tester.pump();
+    expect(
+      find.text('Mercenário cibernético', skipOffstage: false),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Aventura livre'));
+    await tester.pump();
+    expect(find.text('Mundo', skipOffstage: false), findsOneWidget);
+    expect(find.text('Classe', skipOffstage: false), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('chat com fundo, imagem, cartão de rolagem e anel de contexto',
-      (tester) async {
+  testWidgets('chat com fundo, imagem, cartão de rolagem e anel de contexto', (
+    tester,
+  ) async {
     late String sessionId;
     await tester.runAsync(() async {
       final hero = cinzasDeVelmora.createCharacter(

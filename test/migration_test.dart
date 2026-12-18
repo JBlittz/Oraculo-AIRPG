@@ -5,7 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('banco da versão 2 sobe para a 3 sem perder conversas', () async {
+  test('banco da versão 2 sobe até a atual sem perder conversas', () async {
     final db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {
@@ -49,6 +49,10 @@ PRAGMA user_version = 2;
     expect(s.background, isNull);
     expect(s.backgroundLocked, isFalse);
     expect(s.character, isNull);
+    // Colunas da versão 4: campanhas antigas já nascem prontas.
+    expect(s.isReady, isTrue);
+    expect(s.directMode, isFalse);
+    expect(s.worldDoc, isNull);
     expect((await repo.recentMessages('s1')).map((m) => m.role.name), [
       'user',
       'master',
