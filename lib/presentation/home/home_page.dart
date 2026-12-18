@@ -12,6 +12,7 @@ import '../../domain/entities/model_installation.dart';
 import '../../infrastructure/catalog/model_catalog.dart';
 import '../chat/chat_page.dart';
 import '../models/model_detail_page.dart';
+import '../rpg/new_campaign_page.dart';
 import '../models/models_page.dart';
 import '../widgets/model_status.dart';
 import '../widgets/status_dot.dart';
@@ -38,9 +39,7 @@ class HomePage extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
                     child: FilledButton.icon(
-                      onPressed: hasModel
-                          ? () => _openChat(context, null)
-                          : null,
+                      onPressed: hasModel ? () => _openNew(context) : null,
                       icon: const Icon(Icons.add_rounded),
                       label: const Text('Nova aventura'),
                     ),
@@ -71,6 +70,10 @@ class HomePage extends StatelessWidget {
   static void _openModels(BuildContext context) =>
       Navigator.of(context)
           .push(MaterialPageRoute<void>(builder: (_) => const ModelsPage()));
+
+  static void _openNew(BuildContext context) => Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => const NewCampaignPage()),
+  );
 
   static void _openChat(BuildContext context, String? sessionId) =>
       Navigator.of(context).push(
@@ -172,16 +175,14 @@ class _EmptyModelState extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'O Mestre precisa de um modelo de IA',
+            'Falta o modelo do Mestre',
             style: Theme.of(context).textTheme.titleMedium
                 ?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
           Text(
-            'O ${model.displayName} roda inteiramente no seu aparelho: depois de '
-            'instalado, as aventuras funcionam sem internet. O download tem '
-            'cerca de ${formatBytes(model.artifact.sizeBytes)} e só começa '
-            'quando você confirmar.',
+            'Funciona sem internet depois de instalado. '
+            'Download de ${formatBytes(model.artifact.sizeBytes)}.',
             style: const TextStyle(
               color: AppColors.textSecondary,
               height: 1.45,
@@ -195,7 +196,7 @@ class _EmptyModelState extends StatelessWidget {
               ),
             ),
             icon: const Icon(Icons.memory_rounded),
-            label: const Text('Ver e instalar o modelo'),
+            label: const Text('Instalar modelo'),
           ),
         ],
       ),

@@ -212,7 +212,7 @@ void main() {
       await setup();
       await runtime.updateSettings(
         const InferenceSettings(
-          customContextTokens: 1024,
+          customContextTokens: 2048,
           maxOutputTokens: 256,
         ),
       );

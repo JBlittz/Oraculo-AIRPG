@@ -3,7 +3,11 @@ name: Build APK
 on:
   push:
     branches: [master]
+    tags: ['v*']
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 concurrency:
   group: build-apk-${{ github.ref }}
@@ -51,3 +55,12 @@ jobs:
           path: dist/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publicar release (somente em tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp dist/*.apk "dist/oraculo-${GITHUB_REF_NAME}.apk"
+          gh release create "$GITHUB_REF_NAME" "dist/oraculo-${GITHUB_REF_NAME}.apk" \
+            --title "Oráculo ${GITHUB_REF_NAME}" --generate-notes

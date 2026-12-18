@@ -48,7 +48,11 @@ class _ModelsPageState extends State<ModelsPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Modelos de IA')),
       body: ListenableBuilder(
-        listenable: Listenable.merge([deps.installations, deps.runtime]),
+        listenable: Listenable.merge([
+          deps.installations,
+          deps.runtime,
+          deps.images,
+        ]),
         builder: (context, _) {
           final text = [
             for (final m in deps.installations.catalog)
@@ -62,32 +66,9 @@ class _ModelsPageState extends State<ModelsPage> {
           return ListView(
             padding: const EdgeInsets.only(bottom: 32),
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 4, 20, 8),
-                child: Text(
-                  'Os modelos rodam no aparelho e ficam no armazenamento '
-                  'privado do app. Remover um modelo não apaga suas '
-                  'conversas.',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    height: 1.45,
-                  ),
-                ),
-              ),
               const SectionLabel('Desempenho e contexto'),
               const PerformanceSettings(),
-              const SectionLabel('Texto — escolha um para ser o Mestre'),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 0, 20, 4),
-                child: Text(
-                  'Só um fica em uso por vez, mas os três podem estar no '
-                  'aparelho (e cada um pode ser excluído).',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 13,
-                  ),
-                ),
-              ),
+              const SectionLabel('Mestre (escolha um)'),
               for (final m in text)
                 _ModelTile(
                   model: m,
@@ -95,7 +76,7 @@ class _ModelsPageState extends State<ModelsPage> {
                   inUse: m.id == selectedId,
                   lowRam: _lowRam(m),
                 ),
-              const SectionLabel('Imagens — opcional'),
+              const SectionLabel('Imagens (opcional)'),
               for (final m in images)
                 _ModelTile(
                   model: m,
@@ -174,8 +155,8 @@ class _ModelTile extends StatelessWidget {
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          '${inst.status.label} · ${formatBytes(model.artifact.sizeBytes)}'
-                          '${model.minRecommendedRamGb != null ? ' · RAM mín. ${model.minRecommendedRamGb} GB' : ''}',
+                          '${!model.isText && inst.isInstalled && !deps.images.enabled ? 'Desligado' : inst.status.label} · ${formatBytes(model.artifact.sizeBytes)}'
+                          '${model.minRecommendedRamGb != null ? ' · RAM recomendada ${model.minRecommendedRamGb} GB' : ''}',
                           style: const TextStyle(
                             color: AppColors.textSecondary,
                             fontSize: 13,
@@ -187,8 +168,7 @@ class _ModelTile extends StatelessWidget {
                   if (lowRam) ...[
                     const SizedBox(height: 6),
                     const Text(
-                      'Este aparelho tem menos RAM que a recomendada. Você pode '
-                      'instalar mesmo assim; o modelo pode ficar lento.',
+                      'RAM abaixo da recomendada: pode ficar lento.',
                       style: TextStyle(color: AppColors.warning, fontSize: 12),
                     ),
                   ],

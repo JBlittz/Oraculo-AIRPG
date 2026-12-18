@@ -138,8 +138,9 @@ class ModelRuntimeController extends ChangeNotifier {
   Future<void> updateSettings(InferenceSettings next) async {
     final reload = state.isReady && next.requiresReloadComparedTo(settings);
     _settings = next;
-    await _settingsRepository.saveInferenceSettings(next);
+    // Atualiza a tela na hora; salvar no banco e recarregar vêm depois.
     notifyListeners();
+    await _settingsRepository.saveInferenceSettings(next);
     if (reload) {
       await activeProvider?.unload();
       await ensureLoaded();

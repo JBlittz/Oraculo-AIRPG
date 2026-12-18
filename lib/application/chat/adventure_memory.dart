@@ -1,5 +1,6 @@
 import '../../domain/entities/memory_note.dart';
 import 'context_window_planner.dart';
+import 'reply_protocol.dart';
 
 /// Memória fixa da aventura.
 ///
@@ -29,18 +30,8 @@ abstract final class AdventureMemory {
 
   /// Texto sem as marcações. Com [streaming], também esconde uma marcação
   /// ainda incompleta no fim, para ela não "piscar" na tela.
-  static String visibleText(String text, {bool streaming = false}) {
-    var out = text.replaceAll(_tag, '');
-    if (streaming) {
-      final open = out.lastIndexOf('[[');
-      if (open >= 0) {
-        out = out.substring(0, open);
-      } else if (out.endsWith('[')) {
-        out = out.substring(0, out.length - 1);
-      }
-    }
-    return streaming ? out.trimLeft() : out.trim();
-  }
+  static String visibleText(String text, {bool streaming = false}) =>
+      ReplyProtocol.strip(text, streaming: streaming);
 
   static String _clean(String raw) {
     final one = raw.replaceAll(RegExp(r'\s+'), ' ').trim();

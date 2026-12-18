@@ -1,11 +1,34 @@
 enum MessageRole {
+  /// Fala do jogador.
   user,
-  master;
+
+  /// Narração do Mestre.
+  master,
+
+  /// Imagem gerada (o conteúdo é o id da imagem). Nunca vai ao contexto.
+  image,
+
+  /// Resultado do motor de regras (cartão de rolagem). Vai ao contexto como
+  /// fala do sistema.
+  event,
+
+  /// Instrução interna do app ao Mestre (por exemplo, abrir a campanha).
+  /// Não aparece na tela; vai ao contexto.
+  system;
+
+  /// Entra no histórico enviado ao modelo.
+  bool get inContext => this != image;
+
+  /// Aparece na conversa.
+  bool get visible => this != system;
+
+  /// Conta como fala do Mestre no histórico (o resto é "do jogador").
+  bool get isAssistant => this == master;
 
   String get storageKey => name;
 
-  static MessageRole fromStorage(String value) =>
-      MessageRole.values.firstWhere((r) => r.name == value);
+  static MessageRole fromStorage(String value) => MessageRole.values
+      .firstWhere((r) => r.name == value, orElse: () => MessageRole.master);
 }
 
 enum MessageStatus {

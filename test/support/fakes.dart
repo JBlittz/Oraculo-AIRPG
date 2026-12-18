@@ -64,6 +64,15 @@ class InMemorySettingsRepository implements SettingsRepository {
 
   @override
   Future<void> setSelectedModelId(String? modelId) async => selected = modelId;
+
+  bool imageEnabled = true;
+
+  @override
+  Future<bool> imageGenerationEnabled() async => imageEnabled;
+
+  @override
+  Future<void> setImageGenerationEnabled(bool enabled) async =>
+      imageEnabled = enabled;
 }
 
 /// Escreve [bytes] no arquivo parcial, respeitando o que já existe.

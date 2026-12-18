@@ -1,17 +1,26 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/dependencies.dart';
 import '../../app/theme.dart';
 import '../../application/chat/chat_controller.dart';
+import '../../application/images/image_service.dart';
+import '../../application/runtime/model_runtime_controller.dart';
 import '../../core/formatting.dart';
 import '../../domain/ai/local_ai_provider.dart';
+import '../../domain/entities/campaign_image.dart';
 import '../../domain/entities/chat_message.dart';
+import '../../domain/entities/chat_session.dart';
 import '../models/model_detail_page.dart';
+import '../rpg/character_sheet_page.dart';
 import '../settings/inference_settings_sheet.dart';
-import 'memory_sheet.dart';
+import 'campaign_background.dart';
+import 'campaign_sheet.dart';
+import 'context_ring.dart';
+import 'image_viewer.dart';
 import '../widgets/model_status.dart';
 import '../widgets/motion.dart';
 import '../widgets/status_dot.dart';
@@ -28,7 +37,7 @@ class ChatPage extends StatefulWidget {
   State<ChatPage> createState() => _ChatPageState();
 }
 
-class _ChatPageState extends State<ChatPage> {
+class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   late final ChatController _chat;
   final _input = TextEditingController();
   final _scroll = ScrollController();
@@ -39,6 +48,16 @@ class _ChatPageState extends State<ChatPage> {
   final Set<String> _seen = {};
   bool _initialLoadDone = false;
 
+  /// Rascunho: salvo a cada segundo se mudou, e ao sair da tela ou do app.
+  Timer? _draftTimer;
+  String _savedDraft = '';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -47,15 +66,66 @@ class _ChatPageState extends State<ChatPage> {
     _chat = ChatController(
       repository: deps.chatRepository,
       runtime: deps.runtime,
+      images: deps.images,
       sessionId: widget.sessionId,
-    );
+    )..askImagePermission = _askImagePermission;
     _initialLoadDone = true;
-    unawaited(
-      _chat.load().then((_) {
-        _seen.addAll(_chat.messages.map((m) => m.id));
-      }),
-    );
+    unawaited(_start());
     _scroll.addListener(_onScroll);
+    _draftTimer = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => unawaited(_saveDraft()),
+    );
+  }
+
+  Future<void> _start() async {
+    await _chat.load();
+    _seen.addAll(_chat.messages.map((m) => m.id));
+    final draft = await _chat.loadDraft();
+    if (mounted && _input.text.isEmpty && draft.isNotEmpty) {
+      _input.text = draft;
+      _savedDraft = draft;
+    }
+    if (mounted &&
+        (_chat.session?.isRpg ?? false) &&
+        _chat.messages.isEmpty) {
+      await _chat.begin();
+    }
+  }
+
+  Future<void> _saveDraft() async {
+    final text = _input.text;
+    if (text == _savedDraft) return;
+    _savedDraft = text;
+    await _chat.saveDraft(text);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) unawaited(_saveDraft());
+  }
+
+  Future<bool> _askImagePermission(ImageKind kind) async {
+    if (!mounted) return false;
+    final ok = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Gerar imagem?'),
+        content: Text('O Mestre quer mostrar: ${kind.label}.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Agora não'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Gerar'),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
   }
 
   void _onScroll() {
@@ -67,6 +137,9 @@ class _ChatPageState extends State<ChatPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _draftTimer?.cancel();
+    unawaited(_saveDraft());
     _chat.dispose();
     _input.dispose();
     _scroll.dispose();
@@ -81,6 +154,7 @@ class _ChatPageState extends State<ChatPage> {
     _jumpToBottom();
     final accepted = await _chat.send(text);
     if (!accepted && _input.text.isEmpty) _input.text = text;
+    if (accepted) _savedDraft = '';
   }
 
   void _jumpToBottom() {
@@ -102,146 +176,219 @@ class _ChatPageState extends State<ChatPage> {
   Widget build(BuildContext context) {
     final deps = AppScope.of(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([_chat, deps.runtime]),
+      listenable: Listenable.merge([_chat, deps.runtime, deps.images]),
       builder: (context, _) {
         final runtime = deps.runtime;
         final hasModel = runtime.hasInstalledModel;
+        final session = _chat.session;
         return Scaffold(
           appBar: AppBar(
             titleSpacing: 0,
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _chat.session?.title ?? 'Nova aventura',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Row(
+            title: PopupMenuButton<String>(
+              tooltip: 'Opções da aventura',
+              onSelected: _onMenu,
+              itemBuilder: (_) => _menuItems(session),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
                   children: [
-                    StatusDot(
-                      color: hasModel
-                          ? runtimeColor(runtime.state)
-                          : AppColors.danger,
-                      size: 7,
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        hasModel
-                            ? '${runtime.selectedModel!.displayName} · ${runtimeLabel(runtime.state)}'
-                            : 'Nenhum modelo instalado',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
+                    Expanded(child: _titleBlock(session, runtime, hasModel)),
+                    const Icon(Icons.arrow_drop_down_rounded),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              ContextRing(
+                usage: _chat.contextUsage,
+                onPressed: () => showCampaignSheet(
+                  context,
+                  chat: _chat,
+                  images: deps.images,
+                ),
+              ),
+              const SizedBox(width: 4),
+            ],
+          ),
+          body: CampaignBackground(
+            spec: session?.background,
+            child: Column(
+              children: [
+                if (!hasModel) const _NoModelBanner(),
+                if (_chat.phase == ChatPhase.loadingModel ||
+                    runtime.state.status == RuntimeStatus.loading)
+                  const _InfoBanner(
+                    icon: Icons.hourglass_top_rounded,
+                    text: 'Carregando o modelo…',
+                    progress: true,
+                  ),
+                if (_chat.backgroundLoading)
+                  const _InfoBanner(
+                    icon: Icons.palette_outlined,
+                    text: 'Atualizando o fundo…',
+                    progress: true,
+                  ),
+                if (_chat.error != null)
+                  _InfoBanner(
+                    icon: Icons.error_outline_rounded,
+                    text: _chat.error!,
+                    color: AppColors.danger,
+                    onClose: _chat.clearError,
+                  ),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      _buildList(deps),
+                      Positioned(
+                        right: 16,
+                        bottom: 12,
+                        child: AnimatedScale(
+                          scale: _showJump ? 1 : 0,
+                          duration: Motion.short(context),
+                          child: FloatingActionButton.small(
+                            heroTag: null,
+                            backgroundColor: AppColors.surface,
+                            foregroundColor: AppColors.textPrimary,
+                            onPressed: _jumpToBottom,
+                            tooltip: 'Ir para o fim',
+                            child: const Icon(Icons.arrow_downward_rounded),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                ),
+                _Composer(
+                  controller: _input,
+                  focusNode: _focus,
+                  enabled: hasModel && _chat.phase != ChatPhase.loadingModel,
+                  canSend: !_chat.isBusy,
+                  generating: _chat.phase == ChatPhase.generating ||
+                      _chat.phase == ChatPhase.generatingImage,
+                  onSend: _send,
+                  onStop: _chat.stop,
                 ),
               ],
             ),
-            actions: [
-              IconButton(
-                tooltip: 'Memória da aventura',
-                icon: Badge(
-                  isLabelVisible: _chat.notes.isNotEmpty,
-                  label: Text('${_chat.notes.length}'),
-                  child: const Icon(Icons.bookmark_border_rounded),
-                ),
-                onPressed: () => showMemorySheet(context, _chat),
-              ),
-              IconButton(
-                tooltip: 'Configurações de inferência',
-                icon: const Icon(Icons.tune_rounded),
-                onPressed: hasModel
-                    ? () => showInferenceSettingsSheet(context)
-                    : null,
-              ),
-              PopupMenuButton<String>(
-                onSelected: (v) => v == 'rename' ? _rename() : _delete(),
-                enabled: _chat.sessionId != null && !_chat.isBusy,
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'rename', child: Text('Renomear')),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Text('Excluir conversa'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          body: Column(
-            children: [
-              if (!hasModel) const _NoModelBanner(),
-              if (_chat.phase == ChatPhase.loadingModel ||
-                  runtime.state.status == RuntimeStatus.loading)
-                const _InfoBanner(
-                  icon: Icons.hourglass_top_rounded,
-                  text: 'Carregando o modelo na memória. Na primeira vez isso pode levar um pouco mais.',
-                  progress: true,
-                ),
-              if (_chat.error != null)
-                _InfoBanner(
-                  icon: Icons.error_outline_rounded,
-                  text: _chat.error!,
-                  color: AppColors.danger,
-                  onClose: _chat.clearError,
-                ),
-              Expanded(
-                child: Stack(
-                  children: [
-                    _buildList(),
-                    Positioned(
-                      right: 16,
-                      bottom: 12,
-                      child: AnimatedScale(
-                        scale: _showJump ? 1 : 0,
-                        duration: Motion.short(context),
-                        child: FloatingActionButton.small(
-                          heroTag: null,
-                          backgroundColor: AppColors.surface,
-                          foregroundColor: AppColors.textPrimary,
-                          onPressed: _jumpToBottom,
-                          tooltip: 'Ir para o fim',
-                          child: const Icon(Icons.arrow_downward_rounded),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              _Composer(
-                controller: _input,
-                focusNode: _focus,
-                enabled: hasModel && _chat.phase != ChatPhase.loadingModel,
-                generating: _chat.phase == ChatPhase.generating,
-                onSend: _send,
-                onStop: _chat.stop,
-              ),
-            ],
           ),
         );
       },
     );
   }
 
-  Widget _buildList() {
-    final messages = _chat.messages;
+  Widget _titleBlock(
+    ChatSession? session,
+    ModelRuntimeController runtime,
+    bool hasModel,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          session?.title ?? 'Nova aventura',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+        ),
+        Row(
+          children: [
+            StatusDot(
+              color: hasModel
+                  ? runtimeColor(runtime.state)
+                  : AppColors.danger,
+              size: 7,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                hasModel
+                    ? '${runtime.selectedModel!.displayName} · ${runtimeLabel(runtime.state)}'
+                    : 'Nenhum modelo instalado',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  List<PopupMenuEntry<String>> _menuItems(ChatSession? session) {
+    final saved = _chat.sessionId != null;
+    final idle = !_chat.isBusy;
+    return [
+      if (session?.isRpg ?? false)
+        const PopupMenuItem(value: 'sheet', child: Text('Ficha')),
+      PopupMenuItem(
+        value: 'rename',
+        enabled: saved && idle,
+        child: const Text('Renomear'),
+      ),
+      PopupMenuItem(
+        value: 'color',
+        enabled: saved && idle,
+        child: const Text('Mudar cor'),
+      ),
+      PopupMenuItem(
+        value: 'lock',
+        enabled: saved,
+        child: Text(
+          (session?.backgroundLocked ?? false) ? 'Destravar cor' : 'Travar cor',
+        ),
+      ),
+      PopupMenuItem(
+        value: 'params',
+        enabled: AppScope.of(context).runtime.hasInstalledModel,
+        child: const Text('Parâmetros de inferência'),
+      ),
+      PopupMenuItem(
+        value: 'delete',
+        enabled: saved && idle,
+        child: const Text('Excluir conversa'),
+      ),
+    ];
+  }
+
+  void _onMenu(String value) {
+    switch (value) {
+      case 'sheet':
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => CharacterSheetPage(chat: _chat),
+          ),
+        );
+      case 'rename':
+        unawaited(_rename());
+      case 'color':
+        unawaited(_changeColor());
+      case 'lock':
+        unawaited(_chat.toggleBackgroundLock());
+      case 'params':
+        unawaited(showInferenceSettingsSheet(context));
+      case 'delete':
+        unawaited(_delete());
+    }
+  }
+
+  Widget _buildList(AppDependencies deps) {
+    final messages = [
+      for (final m in _chat.messages)
+        if (m.role.visible) m,
+    ];
     final generating = _chat.phase == ChatPhase.generating;
-    if (messages.isEmpty && !generating) {
+    final imaging = _chat.phase == ChatPhase.generatingImage;
+    final extra = generating || imaging ? 1 : 0;
+    if (messages.isEmpty && extra == 0) {
       if (_chat.loadingHistory) {
         return const Center(child: CircularProgressIndicator());
       }
       return const _EmptyChat();
     }
-    final extra = generating ? 1 : 0;
     final older = _chat.hasOlder ? 1 : 0;
     return ListView.builder(
       controller: _scroll,
@@ -253,6 +400,12 @@ class _ChatPageState extends State<ChatPage> {
           return ValueListenableBuilder<String>(
             valueListenable: _chat.streamingText,
             builder: (context, text, _) => _MessageBubble.streaming(text: text),
+          );
+        }
+        if (imaging && i == 0) {
+          return _ImagePlaceholder(
+            kind: _chat.pendingImage,
+            progress: deps.images.progress,
           );
         }
         final idx = messages.length - 1 - (i - extra);
@@ -270,11 +423,16 @@ class _ChatPageState extends State<ChatPage> {
         }
         final m = messages[idx];
         final isNew = _seen.add(m.id);
-        return FadeSlideIn(
-          key: ValueKey(m.id),
-          animate: isNew,
-          child: _MessageBubble(message: m),
-        );
+        final Widget child = switch (m.role) {
+          MessageRole.image => _ImageBubble(
+            image: _chat.imageOf(m),
+            service: deps.images,
+            chat: _chat,
+          ),
+          MessageRole.event => _EventCard(text: m.content),
+          _ => _MessageBubble(message: m),
+        };
+        return FadeSlideIn(key: ValueKey(m.id), animate: isNew, child: child);
       },
     );
   }
@@ -306,13 +464,44 @@ class _ChatPageState extends State<ChatPage> {
     if (title != null) await _chat.rename(title);
   }
 
+  Future<void> _changeColor() async {
+    final controller = TextEditingController();
+    final text = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Mudar cor'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 120,
+          decoration: const InputDecoration(
+            hintText: 'Ex.: floresta sombria, noite de tempestade',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, controller.text),
+            child: const Text('Mudar'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (text == null || text.trim().isEmpty) return;
+    await _chat.requestBackground(text);
+  }
+
   Future<void> _delete() async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Excluir conversa?'),
         content: const Text(
-          'Todas as mensagens desta aventura serão apagadas deste aparelho.',
+          'Mensagens e imagens desta aventura serão apagadas do aparelho.',
         ),
         actions: [
           TextButton(
@@ -330,6 +519,143 @@ class _ChatPageState extends State<ChatPage> {
     if (ok != true) return;
     await _chat.deleteSession();
     if (mounted) Navigator.of(context).pop();
+  }
+}
+
+class _ImageBubble extends StatelessWidget {
+  const _ImageBubble({
+    required this.image,
+    required this.service,
+    required this.chat,
+  });
+
+  final CampaignImage? image;
+  final ImageService service;
+  final ChatController chat;
+
+  @override
+  Widget build(BuildContext context) {
+    final img = image;
+    final width = MediaQuery.sizeOf(context).width * 0.78;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: SizedBox(
+          width: width,
+          height: width,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: img == null
+                ? const ColoredBox(
+                    color: AppColors.surface,
+                    child: Center(
+                      child: Icon(
+                        Icons.hide_image_outlined,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  )
+                : InkWell(
+                    onTap: () => showImageViewer(
+                      context,
+                      image: img,
+                      service: service,
+                      chat: chat,
+                    ),
+                    child: CampaignImageView(image: img, service: service),
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ImagePlaceholder extends StatelessWidget {
+  const _ImagePlaceholder({required this.kind, required this.progress});
+
+  final ImageKind? kind;
+  final ValueListenable<double?> progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width * 0.78;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Container(
+          width: width,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.masterBubble,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Gerando imagem${kind == null ? '' : ': ${kind!.label}'}…',
+              ),
+              const SizedBox(height: 10),
+              ValueListenableBuilder<double?>(
+                valueListenable: progress,
+                builder: (_, v, _) => LinearProgressIndicator(value: v),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Resultado de rolagens e mudanças da ficha, calculado pelo motor.
+class _EventCard extends StatelessWidget {
+  const _EventCard({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Container(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.sizeOf(context).width * 0.92,
+          ),
+          padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.divider),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 2),
+                child: Icon(
+                  Icons.casino_outlined,
+                  size: 16,
+                  color: AppColors.accent,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  text,
+                  style: const TextStyle(fontSize: 13, height: 1.4),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -464,6 +790,7 @@ class _Composer extends StatelessWidget {
     required this.controller,
     required this.focusNode,
     required this.enabled,
+    required this.canSend,
     required this.generating,
     required this.onSend,
     required this.onStop,
@@ -472,6 +799,7 @@ class _Composer extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
   final bool enabled;
+  final bool canSend;
   final bool generating;
   final VoidCallback onSend;
   final VoidCallback onStop;
@@ -516,7 +844,7 @@ class _Composer extends StatelessWidget {
                       listenable: controller,
                       builder: (context, _) => IconButton.filled(
                         tooltip: 'Enviar',
-                        onPressed: enabled && controller.text.trim().isNotEmpty
+                        onPressed: enabled && canSend && controller.text.trim().isNotEmpty
                             ? onSend
                             : null,
                         icon: const Icon(Icons.arrow_upward_rounded),
@@ -553,7 +881,7 @@ class _EmptyChat extends StatelessWidget {
             ),
             SizedBox(height: 8),
             Text(
-              'Diga quem é o seu personagem, onde ele está ou que tipo de aventura você quer viver.',
+              'Descreva seu personagem ou a aventura que quer viver.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.textSecondary, height: 1.45),
             ),
@@ -571,7 +899,7 @@ class _NoModelBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return _InfoBanner(
       icon: Icons.download_for_offline_outlined,
-      text: 'É necessário baixar o modelo de IA para conversar com o Mestre. O histórico continua disponível para leitura.',
+      text: 'Instale um modelo para conversar com o Mestre.',
       color: AppColors.warning,
       action: TextButton(
         onPressed: () => Navigator.of(context).push(

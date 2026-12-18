@@ -82,6 +82,76 @@ class $ChatSessionsTable extends ChatSessions
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _backgroundJsonMeta = const VerificationMeta(
+    'backgroundJson',
+  );
+  @override
+  late final GeneratedColumn<String> backgroundJson = GeneratedColumn<String>(
+    'background_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _backgroundLockedMeta = const VerificationMeta(
+    'backgroundLocked',
+  );
+  @override
+  late final GeneratedColumn<bool> backgroundLocked = GeneratedColumn<bool>(
+    'background_locked',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("background_locked" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _imageStyleMeta = const VerificationMeta(
+    'imageStyle',
+  );
+  @override
+  late final GeneratedColumn<String> imageStyle = GeneratedColumn<String>(
+    'image_style',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _worldIdMeta = const VerificationMeta(
+    'worldId',
+  );
+  @override
+  late final GeneratedColumn<String> worldId = GeneratedColumn<String>(
+    'world_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _characterJsonMeta = const VerificationMeta(
+    'characterJson',
+  );
+  @override
+  late final GeneratedColumn<String> characterJson = GeneratedColumn<String>(
+    'character_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _combatJsonMeta = const VerificationMeta(
+    'combatJson',
+  );
+  @override
+  late final GeneratedColumn<String> combatJson = GeneratedColumn<String>(
+    'combat_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -91,6 +161,12 @@ class $ChatSessionsTable extends ChatSessions
     modelId,
     promptId,
     promptVersion,
+    backgroundJson,
+    backgroundLocked,
+    imageStyle,
+    worldId,
+    characterJson,
+    combatJson,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -154,6 +230,51 @@ class $ChatSessionsTable extends ChatSessions
         ),
       );
     }
+    if (data.containsKey('background_json')) {
+      context.handle(
+        _backgroundJsonMeta,
+        backgroundJson.isAcceptableOrUnknown(
+          data['background_json']!,
+          _backgroundJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('background_locked')) {
+      context.handle(
+        _backgroundLockedMeta,
+        backgroundLocked.isAcceptableOrUnknown(
+          data['background_locked']!,
+          _backgroundLockedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('image_style')) {
+      context.handle(
+        _imageStyleMeta,
+        imageStyle.isAcceptableOrUnknown(data['image_style']!, _imageStyleMeta),
+      );
+    }
+    if (data.containsKey('world_id')) {
+      context.handle(
+        _worldIdMeta,
+        worldId.isAcceptableOrUnknown(data['world_id']!, _worldIdMeta),
+      );
+    }
+    if (data.containsKey('character_json')) {
+      context.handle(
+        _characterJsonMeta,
+        characterJson.isAcceptableOrUnknown(
+          data['character_json']!,
+          _characterJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('combat_json')) {
+      context.handle(
+        _combatJsonMeta,
+        combatJson.isAcceptableOrUnknown(data['combat_json']!, _combatJsonMeta),
+      );
+    }
     return context;
   }
 
@@ -191,6 +312,30 @@ class $ChatSessionsTable extends ChatSessions
         DriftSqlType.int,
         data['${effectivePrefix}prompt_version'],
       ),
+      backgroundJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}background_json'],
+      ),
+      backgroundLocked: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}background_locked'],
+      )!,
+      imageStyle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}image_style'],
+      ),
+      worldId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}world_id'],
+      ),
+      characterJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}character_json'],
+      ),
+      combatJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}combat_json'],
+      ),
     );
   }
 
@@ -208,6 +353,12 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
   final String? modelId;
   final String? promptId;
   final int? promptVersion;
+  final String? backgroundJson;
+  final bool backgroundLocked;
+  final String? imageStyle;
+  final String? worldId;
+  final String? characterJson;
+  final String? combatJson;
   const SessionRow({
     required this.id,
     required this.title,
@@ -216,6 +367,12 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     this.modelId,
     this.promptId,
     this.promptVersion,
+    this.backgroundJson,
+    required this.backgroundLocked,
+    this.imageStyle,
+    this.worldId,
+    this.characterJson,
+    this.combatJson,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -232,6 +389,22 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     }
     if (!nullToAbsent || promptVersion != null) {
       map['prompt_version'] = Variable<int>(promptVersion);
+    }
+    if (!nullToAbsent || backgroundJson != null) {
+      map['background_json'] = Variable<String>(backgroundJson);
+    }
+    map['background_locked'] = Variable<bool>(backgroundLocked);
+    if (!nullToAbsent || imageStyle != null) {
+      map['image_style'] = Variable<String>(imageStyle);
+    }
+    if (!nullToAbsent || worldId != null) {
+      map['world_id'] = Variable<String>(worldId);
+    }
+    if (!nullToAbsent || characterJson != null) {
+      map['character_json'] = Variable<String>(characterJson);
+    }
+    if (!nullToAbsent || combatJson != null) {
+      map['combat_json'] = Variable<String>(combatJson);
     }
     return map;
   }
@@ -251,6 +424,22 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       promptVersion: promptVersion == null && nullToAbsent
           ? const Value.absent()
           : Value(promptVersion),
+      backgroundJson: backgroundJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(backgroundJson),
+      backgroundLocked: Value(backgroundLocked),
+      imageStyle: imageStyle == null && nullToAbsent
+          ? const Value.absent()
+          : Value(imageStyle),
+      worldId: worldId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(worldId),
+      characterJson: characterJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(characterJson),
+      combatJson: combatJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(combatJson),
     );
   }
 
@@ -267,6 +456,12 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       modelId: serializer.fromJson<String?>(json['modelId']),
       promptId: serializer.fromJson<String?>(json['promptId']),
       promptVersion: serializer.fromJson<int?>(json['promptVersion']),
+      backgroundJson: serializer.fromJson<String?>(json['backgroundJson']),
+      backgroundLocked: serializer.fromJson<bool>(json['backgroundLocked']),
+      imageStyle: serializer.fromJson<String?>(json['imageStyle']),
+      worldId: serializer.fromJson<String?>(json['worldId']),
+      characterJson: serializer.fromJson<String?>(json['characterJson']),
+      combatJson: serializer.fromJson<String?>(json['combatJson']),
     );
   }
   @override
@@ -280,6 +475,12 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       'modelId': serializer.toJson<String?>(modelId),
       'promptId': serializer.toJson<String?>(promptId),
       'promptVersion': serializer.toJson<int?>(promptVersion),
+      'backgroundJson': serializer.toJson<String?>(backgroundJson),
+      'backgroundLocked': serializer.toJson<bool>(backgroundLocked),
+      'imageStyle': serializer.toJson<String?>(imageStyle),
+      'worldId': serializer.toJson<String?>(worldId),
+      'characterJson': serializer.toJson<String?>(characterJson),
+      'combatJson': serializer.toJson<String?>(combatJson),
     };
   }
 
@@ -291,6 +492,12 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     Value<String?> modelId = const Value.absent(),
     Value<String?> promptId = const Value.absent(),
     Value<int?> promptVersion = const Value.absent(),
+    Value<String?> backgroundJson = const Value.absent(),
+    bool? backgroundLocked,
+    Value<String?> imageStyle = const Value.absent(),
+    Value<String?> worldId = const Value.absent(),
+    Value<String?> characterJson = const Value.absent(),
+    Value<String?> combatJson = const Value.absent(),
   }) => SessionRow(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -301,6 +508,16 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     promptVersion: promptVersion.present
         ? promptVersion.value
         : this.promptVersion,
+    backgroundJson: backgroundJson.present
+        ? backgroundJson.value
+        : this.backgroundJson,
+    backgroundLocked: backgroundLocked ?? this.backgroundLocked,
+    imageStyle: imageStyle.present ? imageStyle.value : this.imageStyle,
+    worldId: worldId.present ? worldId.value : this.worldId,
+    characterJson: characterJson.present
+        ? characterJson.value
+        : this.characterJson,
+    combatJson: combatJson.present ? combatJson.value : this.combatJson,
   );
   SessionRow copyWithCompanion(ChatSessionsCompanion data) {
     return SessionRow(
@@ -313,6 +530,22 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       promptVersion: data.promptVersion.present
           ? data.promptVersion.value
           : this.promptVersion,
+      backgroundJson: data.backgroundJson.present
+          ? data.backgroundJson.value
+          : this.backgroundJson,
+      backgroundLocked: data.backgroundLocked.present
+          ? data.backgroundLocked.value
+          : this.backgroundLocked,
+      imageStyle: data.imageStyle.present
+          ? data.imageStyle.value
+          : this.imageStyle,
+      worldId: data.worldId.present ? data.worldId.value : this.worldId,
+      characterJson: data.characterJson.present
+          ? data.characterJson.value
+          : this.characterJson,
+      combatJson: data.combatJson.present
+          ? data.combatJson.value
+          : this.combatJson,
     );
   }
 
@@ -325,7 +558,13 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
           ..write('updatedAt: $updatedAt, ')
           ..write('modelId: $modelId, ')
           ..write('promptId: $promptId, ')
-          ..write('promptVersion: $promptVersion')
+          ..write('promptVersion: $promptVersion, ')
+          ..write('backgroundJson: $backgroundJson, ')
+          ..write('backgroundLocked: $backgroundLocked, ')
+          ..write('imageStyle: $imageStyle, ')
+          ..write('worldId: $worldId, ')
+          ..write('characterJson: $characterJson, ')
+          ..write('combatJson: $combatJson')
           ..write(')'))
         .toString();
   }
@@ -339,6 +578,12 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     modelId,
     promptId,
     promptVersion,
+    backgroundJson,
+    backgroundLocked,
+    imageStyle,
+    worldId,
+    characterJson,
+    combatJson,
   );
   @override
   bool operator ==(Object other) =>
@@ -350,7 +595,13 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
           other.updatedAt == this.updatedAt &&
           other.modelId == this.modelId &&
           other.promptId == this.promptId &&
-          other.promptVersion == this.promptVersion);
+          other.promptVersion == this.promptVersion &&
+          other.backgroundJson == this.backgroundJson &&
+          other.backgroundLocked == this.backgroundLocked &&
+          other.imageStyle == this.imageStyle &&
+          other.worldId == this.worldId &&
+          other.characterJson == this.characterJson &&
+          other.combatJson == this.combatJson);
 }
 
 class ChatSessionsCompanion extends UpdateCompanion<SessionRow> {
@@ -361,6 +612,12 @@ class ChatSessionsCompanion extends UpdateCompanion<SessionRow> {
   final Value<String?> modelId;
   final Value<String?> promptId;
   final Value<int?> promptVersion;
+  final Value<String?> backgroundJson;
+  final Value<bool> backgroundLocked;
+  final Value<String?> imageStyle;
+  final Value<String?> worldId;
+  final Value<String?> characterJson;
+  final Value<String?> combatJson;
   final Value<int> rowid;
   const ChatSessionsCompanion({
     this.id = const Value.absent(),
@@ -370,6 +627,12 @@ class ChatSessionsCompanion extends UpdateCompanion<SessionRow> {
     this.modelId = const Value.absent(),
     this.promptId = const Value.absent(),
     this.promptVersion = const Value.absent(),
+    this.backgroundJson = const Value.absent(),
+    this.backgroundLocked = const Value.absent(),
+    this.imageStyle = const Value.absent(),
+    this.worldId = const Value.absent(),
+    this.characterJson = const Value.absent(),
+    this.combatJson = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ChatSessionsCompanion.insert({
@@ -380,6 +643,12 @@ class ChatSessionsCompanion extends UpdateCompanion<SessionRow> {
     this.modelId = const Value.absent(),
     this.promptId = const Value.absent(),
     this.promptVersion = const Value.absent(),
+    this.backgroundJson = const Value.absent(),
+    this.backgroundLocked = const Value.absent(),
+    this.imageStyle = const Value.absent(),
+    this.worldId = const Value.absent(),
+    this.characterJson = const Value.absent(),
+    this.combatJson = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -393,6 +662,12 @@ class ChatSessionsCompanion extends UpdateCompanion<SessionRow> {
     Expression<String>? modelId,
     Expression<String>? promptId,
     Expression<int>? promptVersion,
+    Expression<String>? backgroundJson,
+    Expression<bool>? backgroundLocked,
+    Expression<String>? imageStyle,
+    Expression<String>? worldId,
+    Expression<String>? characterJson,
+    Expression<String>? combatJson,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -403,6 +678,12 @@ class ChatSessionsCompanion extends UpdateCompanion<SessionRow> {
       if (modelId != null) 'model_id': modelId,
       if (promptId != null) 'prompt_id': promptId,
       if (promptVersion != null) 'prompt_version': promptVersion,
+      if (backgroundJson != null) 'background_json': backgroundJson,
+      if (backgroundLocked != null) 'background_locked': backgroundLocked,
+      if (imageStyle != null) 'image_style': imageStyle,
+      if (worldId != null) 'world_id': worldId,
+      if (characterJson != null) 'character_json': characterJson,
+      if (combatJson != null) 'combat_json': combatJson,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -415,6 +696,12 @@ class ChatSessionsCompanion extends UpdateCompanion<SessionRow> {
     Value<String?>? modelId,
     Value<String?>? promptId,
     Value<int?>? promptVersion,
+    Value<String?>? backgroundJson,
+    Value<bool>? backgroundLocked,
+    Value<String?>? imageStyle,
+    Value<String?>? worldId,
+    Value<String?>? characterJson,
+    Value<String?>? combatJson,
     Value<int>? rowid,
   }) {
     return ChatSessionsCompanion(
@@ -425,6 +712,12 @@ class ChatSessionsCompanion extends UpdateCompanion<SessionRow> {
       modelId: modelId ?? this.modelId,
       promptId: promptId ?? this.promptId,
       promptVersion: promptVersion ?? this.promptVersion,
+      backgroundJson: backgroundJson ?? this.backgroundJson,
+      backgroundLocked: backgroundLocked ?? this.backgroundLocked,
+      imageStyle: imageStyle ?? this.imageStyle,
+      worldId: worldId ?? this.worldId,
+      characterJson: characterJson ?? this.characterJson,
+      combatJson: combatJson ?? this.combatJson,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -453,6 +746,24 @@ class ChatSessionsCompanion extends UpdateCompanion<SessionRow> {
     if (promptVersion.present) {
       map['prompt_version'] = Variable<int>(promptVersion.value);
     }
+    if (backgroundJson.present) {
+      map['background_json'] = Variable<String>(backgroundJson.value);
+    }
+    if (backgroundLocked.present) {
+      map['background_locked'] = Variable<bool>(backgroundLocked.value);
+    }
+    if (imageStyle.present) {
+      map['image_style'] = Variable<String>(imageStyle.value);
+    }
+    if (worldId.present) {
+      map['world_id'] = Variable<String>(worldId.value);
+    }
+    if (characterJson.present) {
+      map['character_json'] = Variable<String>(characterJson.value);
+    }
+    if (combatJson.present) {
+      map['combat_json'] = Variable<String>(combatJson.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -469,6 +780,12 @@ class ChatSessionsCompanion extends UpdateCompanion<SessionRow> {
           ..write('modelId: $modelId, ')
           ..write('promptId: $promptId, ')
           ..write('promptVersion: $promptVersion, ')
+          ..write('backgroundJson: $backgroundJson, ')
+          ..write('backgroundLocked: $backgroundLocked, ')
+          ..write('imageStyle: $imageStyle, ')
+          ..write('worldId: $worldId, ')
+          ..write('characterJson: $characterJson, ')
+          ..write('combatJson: $combatJson, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1350,6 +1667,415 @@ class MemoryNotesCompanion extends UpdateCompanion<MemoryNoteRow> {
   }
 }
 
+class $GeneratedImagesTable extends GeneratedImages
+    with TableInfo<$GeneratedImagesTable, ImageRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GeneratedImagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
+    'sessionId',
+  );
+  @override
+  late final GeneratedColumn<String> sessionId = GeneratedColumn<String>(
+    'session_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES chat_sessions (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  @override
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _promptMeta = const VerificationMeta('prompt');
+  @override
+  late final GeneratedColumn<String> prompt = GeneratedColumn<String>(
+    'prompt',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    sessionId,
+    fileName,
+    kind,
+    prompt,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'generated_images';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ImageRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('session_id')) {
+      context.handle(
+        _sessionIdMeta,
+        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sessionIdMeta);
+    }
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileNameMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('prompt')) {
+      context.handle(
+        _promptMeta,
+        prompt.isAcceptableOrUnknown(data['prompt']!, _promptMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_promptMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ImageRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ImageRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      sessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_id'],
+      )!,
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      prompt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}prompt'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $GeneratedImagesTable createAlias(String alias) {
+    return $GeneratedImagesTable(attachedDatabase, alias);
+  }
+}
+
+class ImageRow extends DataClass implements Insertable<ImageRow> {
+  final String id;
+  final String sessionId;
+  final String fileName;
+  final String kind;
+  final String prompt;
+  final DateTime createdAt;
+  const ImageRow({
+    required this.id,
+    required this.sessionId,
+    required this.fileName,
+    required this.kind,
+    required this.prompt,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['session_id'] = Variable<String>(sessionId);
+    map['file_name'] = Variable<String>(fileName);
+    map['kind'] = Variable<String>(kind);
+    map['prompt'] = Variable<String>(prompt);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  GeneratedImagesCompanion toCompanion(bool nullToAbsent) {
+    return GeneratedImagesCompanion(
+      id: Value(id),
+      sessionId: Value(sessionId),
+      fileName: Value(fileName),
+      kind: Value(kind),
+      prompt: Value(prompt),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory ImageRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ImageRow(
+      id: serializer.fromJson<String>(json['id']),
+      sessionId: serializer.fromJson<String>(json['sessionId']),
+      fileName: serializer.fromJson<String>(json['fileName']),
+      kind: serializer.fromJson<String>(json['kind']),
+      prompt: serializer.fromJson<String>(json['prompt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'sessionId': serializer.toJson<String>(sessionId),
+      'fileName': serializer.toJson<String>(fileName),
+      'kind': serializer.toJson<String>(kind),
+      'prompt': serializer.toJson<String>(prompt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  ImageRow copyWith({
+    String? id,
+    String? sessionId,
+    String? fileName,
+    String? kind,
+    String? prompt,
+    DateTime? createdAt,
+  }) => ImageRow(
+    id: id ?? this.id,
+    sessionId: sessionId ?? this.sessionId,
+    fileName: fileName ?? this.fileName,
+    kind: kind ?? this.kind,
+    prompt: prompt ?? this.prompt,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  ImageRow copyWithCompanion(GeneratedImagesCompanion data) {
+    return ImageRow(
+      id: data.id.present ? data.id.value : this.id,
+      sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      prompt: data.prompt.present ? data.prompt.value : this.prompt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImageRow(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('fileName: $fileName, ')
+          ..write('kind: $kind, ')
+          ..write('prompt: $prompt, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, sessionId, fileName, kind, prompt, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ImageRow &&
+          other.id == this.id &&
+          other.sessionId == this.sessionId &&
+          other.fileName == this.fileName &&
+          other.kind == this.kind &&
+          other.prompt == this.prompt &&
+          other.createdAt == this.createdAt);
+}
+
+class GeneratedImagesCompanion extends UpdateCompanion<ImageRow> {
+  final Value<String> id;
+  final Value<String> sessionId;
+  final Value<String> fileName;
+  final Value<String> kind;
+  final Value<String> prompt;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const GeneratedImagesCompanion({
+    this.id = const Value.absent(),
+    this.sessionId = const Value.absent(),
+    this.fileName = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.prompt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  GeneratedImagesCompanion.insert({
+    required String id,
+    required String sessionId,
+    required String fileName,
+    required String kind,
+    required String prompt,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       sessionId = Value(sessionId),
+       fileName = Value(fileName),
+       kind = Value(kind),
+       prompt = Value(prompt),
+       createdAt = Value(createdAt);
+  static Insertable<ImageRow> custom({
+    Expression<String>? id,
+    Expression<String>? sessionId,
+    Expression<String>? fileName,
+    Expression<String>? kind,
+    Expression<String>? prompt,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (sessionId != null) 'session_id': sessionId,
+      if (fileName != null) 'file_name': fileName,
+      if (kind != null) 'kind': kind,
+      if (prompt != null) 'prompt': prompt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  GeneratedImagesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? sessionId,
+    Value<String>? fileName,
+    Value<String>? kind,
+    Value<String>? prompt,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return GeneratedImagesCompanion(
+      id: id ?? this.id,
+      sessionId: sessionId ?? this.sessionId,
+      fileName: fileName ?? this.fileName,
+      kind: kind ?? this.kind,
+      prompt: prompt ?? this.prompt,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (sessionId.present) {
+      map['session_id'] = Variable<String>(sessionId.value);
+    }
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (prompt.present) {
+      map['prompt'] = Variable<String>(prompt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GeneratedImagesCompanion(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('fileName: $fileName, ')
+          ..write('kind: $kind, ')
+          ..write('prompt: $prompt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ModelInstallationsTable extends ModelInstallations
     with TableInfo<$ModelInstallationsTable, InstallationRow> {
   @override
@@ -2200,6 +2926,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ChatSessionsTable chatSessions = $ChatSessionsTable(this);
   late final $ChatMessagesTable chatMessages = $ChatMessagesTable(this);
   late final $MemoryNotesTable memoryNotes = $MemoryNotesTable(this);
+  late final $GeneratedImagesTable generatedImages = $GeneratedImagesTable(
+    this,
+  );
   late final $ModelInstallationsTable modelInstallations =
       $ModelInstallationsTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
@@ -2211,6 +2940,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_memory_session_time',
     'CREATE INDEX idx_memory_session_time ON memory_notes (session_id, created_at)',
   );
+  late final Index idxImagesSessionTime = Index(
+    'idx_images_session_time',
+    'CREATE INDEX idx_images_session_time ON generated_images (session_id, created_at)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2219,10 +2952,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     chatSessions,
     chatMessages,
     memoryNotes,
+    generatedImages,
     modelInstallations,
     appSettings,
     idxMessagesSessionTime,
     idxMemorySessionTime,
+    idxImagesSessionTime,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -2240,6 +2975,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       ),
       result: [TableUpdate('memory_notes', kind: UpdateKind.delete)],
     ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'chat_sessions',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('generated_images', kind: UpdateKind.delete)],
+    ),
   ]);
 }
 
@@ -2252,6 +2994,12 @@ typedef $$ChatSessionsTableCreateCompanionBuilder =
       Value<String?> modelId,
       Value<String?> promptId,
       Value<int?> promptVersion,
+      Value<String?> backgroundJson,
+      Value<bool> backgroundLocked,
+      Value<String?> imageStyle,
+      Value<String?> worldId,
+      Value<String?> characterJson,
+      Value<String?> combatJson,
       Value<int> rowid,
     });
 typedef $$ChatSessionsTableUpdateCompanionBuilder =
@@ -2263,6 +3011,12 @@ typedef $$ChatSessionsTableUpdateCompanionBuilder =
       Value<String?> modelId,
       Value<String?> promptId,
       Value<int?> promptVersion,
+      Value<String?> backgroundJson,
+      Value<bool> backgroundLocked,
+      Value<String?> imageStyle,
+      Value<String?> worldId,
+      Value<String?> characterJson,
+      Value<String?> combatJson,
       Value<int> rowid,
     });
 
@@ -2301,6 +3055,26 @@ final class $$ChatSessionsTableReferences
     ).filter((f) => f.sessionId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_memoryNotesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$GeneratedImagesTable, List<ImageRow>>
+  _generatedImagesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.generatedImages,
+    aliasName: 'chat_sessions__id__generated_images__session_id',
+  );
+
+  $$GeneratedImagesTableProcessedTableManager get generatedImagesRefs {
+    final manager = $$GeneratedImagesTableTableManager(
+      $_db,
+      $_db.generatedImages,
+    ).filter((f) => f.sessionId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _generatedImagesRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -2351,6 +3125,36 @@ class $$ChatSessionsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get backgroundJson => $composableBuilder(
+    column: $table.backgroundJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get backgroundLocked => $composableBuilder(
+    column: $table.backgroundLocked,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get imageStyle => $composableBuilder(
+    column: $table.imageStyle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get worldId => $composableBuilder(
+    column: $table.worldId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get characterJson => $composableBuilder(
+    column: $table.characterJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get combatJson => $composableBuilder(
+    column: $table.combatJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> chatMessagesRefs(
     Expression<bool> Function($$ChatMessagesTableFilterComposer f) f,
   ) {
@@ -2392,6 +3196,31 @@ class $$ChatSessionsTableFilterComposer
           }) => $$MemoryNotesTableFilterComposer(
             $db: $db,
             $table: $db.memoryNotes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> generatedImagesRefs(
+    Expression<bool> Function($$GeneratedImagesTableFilterComposer f) f,
+  ) {
+    final $$GeneratedImagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.generatedImages,
+      getReferencedColumn: (t) => t.sessionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GeneratedImagesTableFilterComposer(
+            $db: $db,
+            $table: $db.generatedImages,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -2445,6 +3274,36 @@ class $$ChatSessionsTableOrderingComposer
     column: $table.promptVersion,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get backgroundJson => $composableBuilder(
+    column: $table.backgroundJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get backgroundLocked => $composableBuilder(
+    column: $table.backgroundLocked,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get imageStyle => $composableBuilder(
+    column: $table.imageStyle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get worldId => $composableBuilder(
+    column: $table.worldId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get characterJson => $composableBuilder(
+    column: $table.characterJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get combatJson => $composableBuilder(
+    column: $table.combatJson,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ChatSessionsTableAnnotationComposer
@@ -2476,6 +3335,34 @@ class $$ChatSessionsTableAnnotationComposer
 
   GeneratedColumn<int> get promptVersion => $composableBuilder(
     column: $table.promptVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get backgroundJson => $composableBuilder(
+    column: $table.backgroundJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get backgroundLocked => $composableBuilder(
+    column: $table.backgroundLocked,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get imageStyle => $composableBuilder(
+    column: $table.imageStyle,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get worldId =>
+      $composableBuilder(column: $table.worldId, builder: (column) => column);
+
+  GeneratedColumn<String> get characterJson => $composableBuilder(
+    column: $table.characterJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get combatJson => $composableBuilder(
+    column: $table.combatJson,
     builder: (column) => column,
   );
 
@@ -2528,6 +3415,31 @@ class $$ChatSessionsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> generatedImagesRefs<T extends Object>(
+    Expression<T> Function($$GeneratedImagesTableAnnotationComposer a) f,
+  ) {
+    final $$GeneratedImagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.generatedImages,
+      getReferencedColumn: (t) => t.sessionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GeneratedImagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.generatedImages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ChatSessionsTableTableManager
@@ -2543,7 +3455,11 @@ class $$ChatSessionsTableTableManager
           $$ChatSessionsTableUpdateCompanionBuilder,
           (SessionRow, $$ChatSessionsTableReferences),
           SessionRow,
-          PrefetchHooks Function({bool chatMessagesRefs, bool memoryNotesRefs})
+          PrefetchHooks Function({
+            bool chatMessagesRefs,
+            bool memoryNotesRefs,
+            bool generatedImagesRefs,
+          })
         > {
   $$ChatSessionsTableTableManager(_$AppDatabase db, $ChatSessionsTable table)
     : super(
@@ -2565,6 +3481,12 @@ class $$ChatSessionsTableTableManager
                 Value<String?> modelId = const Value.absent(),
                 Value<String?> promptId = const Value.absent(),
                 Value<int?> promptVersion = const Value.absent(),
+                Value<String?> backgroundJson = const Value.absent(),
+                Value<bool> backgroundLocked = const Value.absent(),
+                Value<String?> imageStyle = const Value.absent(),
+                Value<String?> worldId = const Value.absent(),
+                Value<String?> characterJson = const Value.absent(),
+                Value<String?> combatJson = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChatSessionsCompanion(
                 id: id,
@@ -2574,6 +3496,12 @@ class $$ChatSessionsTableTableManager
                 modelId: modelId,
                 promptId: promptId,
                 promptVersion: promptVersion,
+                backgroundJson: backgroundJson,
+                backgroundLocked: backgroundLocked,
+                imageStyle: imageStyle,
+                worldId: worldId,
+                characterJson: characterJson,
+                combatJson: combatJson,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2585,6 +3513,12 @@ class $$ChatSessionsTableTableManager
                 Value<String?> modelId = const Value.absent(),
                 Value<String?> promptId = const Value.absent(),
                 Value<int?> promptVersion = const Value.absent(),
+                Value<String?> backgroundJson = const Value.absent(),
+                Value<bool> backgroundLocked = const Value.absent(),
+                Value<String?> imageStyle = const Value.absent(),
+                Value<String?> worldId = const Value.absent(),
+                Value<String?> characterJson = const Value.absent(),
+                Value<String?> combatJson = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChatSessionsCompanion.insert(
                 id: id,
@@ -2594,6 +3528,12 @@ class $$ChatSessionsTableTableManager
                 modelId: modelId,
                 promptId: promptId,
                 promptVersion: promptVersion,
+                backgroundJson: backgroundJson,
+                backgroundLocked: backgroundLocked,
+                imageStyle: imageStyle,
+                worldId: worldId,
+                characterJson: characterJson,
+                combatJson: combatJson,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -2605,12 +3545,17 @@ class $$ChatSessionsTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({chatMessagesRefs = false, memoryNotesRefs = false}) {
+              ({
+                chatMessagesRefs = false,
+                memoryNotesRefs = false,
+                generatedImagesRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (chatMessagesRefs) db.chatMessages,
                     if (memoryNotesRefs) db.memoryNotes,
+                    if (generatedImagesRefs) db.generatedImages,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -2655,6 +3600,26 @@ class $$ChatSessionsTableTableManager
                           referencedColumn: 'session_id',
                           typedResults: items,
                         ),
+                      if (generatedImagesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SessionRow,
+                          $ChatSessionsTable,
+                          ImageRow,
+                          $GeneratedImagesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ChatSessionsTableReferences
+                              ._generatedImagesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ChatSessionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).generatedImagesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'session_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -2675,7 +3640,11 @@ typedef $$ChatSessionsTableProcessedTableManager =
       $$ChatSessionsTableUpdateCompanionBuilder,
       (SessionRow, $$ChatSessionsTableReferences),
       SessionRow,
-      PrefetchHooks Function({bool chatMessagesRefs, bool memoryNotesRefs})
+      PrefetchHooks Function({
+        bool chatMessagesRefs,
+        bool memoryNotesRefs,
+        bool generatedImagesRefs,
+      })
     >;
 typedef $$ChatMessagesTableCreateCompanionBuilder =
     ChatMessagesCompanion Function({
@@ -3366,6 +4335,346 @@ typedef $$MemoryNotesTableProcessedTableManager =
       MemoryNoteRow,
       PrefetchHooks Function({bool sessionId})
     >;
+typedef $$GeneratedImagesTableCreateCompanionBuilder =
+    GeneratedImagesCompanion Function({
+      required String id,
+      required String sessionId,
+      required String fileName,
+      required String kind,
+      required String prompt,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$GeneratedImagesTableUpdateCompanionBuilder =
+    GeneratedImagesCompanion Function({
+      Value<String> id,
+      Value<String> sessionId,
+      Value<String> fileName,
+      Value<String> kind,
+      Value<String> prompt,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$GeneratedImagesTableReferences
+    extends BaseReferences<_$AppDatabase, $GeneratedImagesTable, ImageRow> {
+  $$GeneratedImagesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ChatSessionsTable _sessionIdTable(_$AppDatabase db) => db.chatSessions
+      .createAlias('generated_images__session_id__chat_sessions__id');
+
+  $$ChatSessionsTableProcessedTableManager get sessionId {
+    final $_column = $_itemColumn<String>('session_id')!;
+
+    final manager = $$ChatSessionsTableTableManager(
+      $_db,
+      $_db.chatSessions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sessionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$GeneratedImagesTableFilterComposer
+    extends Composer<_$AppDatabase, $GeneratedImagesTable> {
+  $$GeneratedImagesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get prompt => $composableBuilder(
+    column: $table.prompt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ChatSessionsTableFilterComposer get sessionId {
+    final $$ChatSessionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.chatSessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ChatSessionsTableFilterComposer(
+            $db: $db,
+            $table: $db.chatSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GeneratedImagesTableOrderingComposer
+    extends Composer<_$AppDatabase, $GeneratedImagesTable> {
+  $$GeneratedImagesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get prompt => $composableBuilder(
+    column: $table.prompt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ChatSessionsTableOrderingComposer get sessionId {
+    final $$ChatSessionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.chatSessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ChatSessionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.chatSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GeneratedImagesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $GeneratedImagesTable> {
+  $$GeneratedImagesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get fileName =>
+      $composableBuilder(column: $table.fileName, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get prompt =>
+      $composableBuilder(column: $table.prompt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$ChatSessionsTableAnnotationComposer get sessionId {
+    final $$ChatSessionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.chatSessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ChatSessionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.chatSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GeneratedImagesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $GeneratedImagesTable,
+          ImageRow,
+          $$GeneratedImagesTableFilterComposer,
+          $$GeneratedImagesTableOrderingComposer,
+          $$GeneratedImagesTableAnnotationComposer,
+          $$GeneratedImagesTableCreateCompanionBuilder,
+          $$GeneratedImagesTableUpdateCompanionBuilder,
+          (ImageRow, $$GeneratedImagesTableReferences),
+          ImageRow,
+          PrefetchHooks Function({bool sessionId})
+        > {
+  $$GeneratedImagesTableTableManager(
+    _$AppDatabase db,
+    $GeneratedImagesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GeneratedImagesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$GeneratedImagesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$GeneratedImagesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> sessionId = const Value.absent(),
+                Value<String> fileName = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> prompt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => GeneratedImagesCompanion(
+                id: id,
+                sessionId: sessionId,
+                fileName: fileName,
+                kind: kind,
+                prompt: prompt,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String sessionId,
+                required String fileName,
+                required String kind,
+                required String prompt,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => GeneratedImagesCompanion.insert(
+                id: id,
+                sessionId: sessionId,
+                fileName: fileName,
+                kind: kind,
+                prompt: prompt,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$GeneratedImagesTable, ImageRow>(table),
+                  $$GeneratedImagesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({sessionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (sessionId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.sessionId,
+                        referencedTable: $$GeneratedImagesTableReferences
+                            ._sessionIdTable(db),
+                        referencedColumn: $$GeneratedImagesTableReferences
+                            ._sessionIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$GeneratedImagesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $GeneratedImagesTable,
+      ImageRow,
+      $$GeneratedImagesTableFilterComposer,
+      $$GeneratedImagesTableOrderingComposer,
+      $$GeneratedImagesTableAnnotationComposer,
+      $$GeneratedImagesTableCreateCompanionBuilder,
+      $$GeneratedImagesTableUpdateCompanionBuilder,
+      (ImageRow, $$GeneratedImagesTableReferences),
+      ImageRow,
+      PrefetchHooks Function({bool sessionId})
+    >;
 typedef $$ModelInstallationsTableCreateCompanionBuilder =
     ModelInstallationsCompanion Function({
       required String modelId,
@@ -3850,6 +5159,8 @@ class $AppDatabaseManager {
       $$ChatMessagesTableTableManager(_db, _db.chatMessages);
   $$MemoryNotesTableTableManager get memoryNotes =>
       $$MemoryNotesTableTableManager(_db, _db.memoryNotes);
+  $$GeneratedImagesTableTableManager get generatedImages =>
+      $$GeneratedImagesTableTableManager(_db, _db.generatedImages);
   $$ModelInstallationsTableTableManager get modelInstallations =>
       $$ModelInstallationsTableTableManager(_db, _db.modelInstallations);
   $$AppSettingsTableTableManager get appSettings =>

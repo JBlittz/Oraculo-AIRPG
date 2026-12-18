@@ -1,3 +1,7 @@
+import '../../engine/character.dart';
+import '../../engine/combat.dart';
+import '../entities/background_spec.dart';
+import '../entities/campaign_image.dart';
 import '../entities/chat_message.dart';
 import '../entities/chat_session.dart';
 import '../entities/memory_note.dart';
@@ -10,6 +14,8 @@ abstract interface class ChatRepository {
     String? modelId,
     String? promptId,
     int? promptVersion,
+    String? worldId,
+    Character? character,
   });
   Future<void> renameSession(String id, String title);
   Future<void> deleteSession(String id);
@@ -35,4 +41,23 @@ abstract interface class ChatRepository {
   Future<void> addMemoryNote(MemoryNote note);
   Future<void> updateMemoryNote(String id, String text);
   Future<void> deleteMemoryNote(String id);
+
+  // Estado da campanha.
+  Future<void> saveBackground(String sessionId, BackgroundSpec? spec);
+  Future<void> setBackgroundLocked(String sessionId, bool locked);
+  Future<void> saveImageStyle(String sessionId, String? style);
+  Future<void> saveCharacter(String sessionId, Character character);
+  Future<void> saveCombat(String sessionId, Combat? combat);
+
+  // Imagens da campanha (os arquivos ficam no `ImageStorage`).
+  /// Da mais recente para a mais antiga.
+  Future<List<CampaignImage>> images(String sessionId);
+  Future<void> addImage(CampaignImage image);
+
+  /// Remove o registro e a mensagem de imagem do chat.
+  Future<void> deleteImage(String imageId);
+
+  // Rascunho da barra de escrita. `sessionId` nulo = campanha ainda não criada.
+  Future<String> loadDraft(String? sessionId);
+  Future<void> saveDraft(String? sessionId, String text);
 }

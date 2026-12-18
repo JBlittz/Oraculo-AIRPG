@@ -12,6 +12,13 @@ class ChatSessions extends Table {
   TextColumn get modelId => text().nullable()();
   TextColumn get promptId => text().nullable()();
   IntColumn get promptVersion => integer().nullable()();
+  TextColumn get backgroundJson => text().nullable()();
+  BoolColumn get backgroundLocked =>
+      boolean().withDefault(const Constant(false))();
+  TextColumn get imageStyle => text().nullable()();
+  TextColumn get worldId => text().nullable()();
+  TextColumn get characterJson => text().nullable()();
+  TextColumn get combatJson => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -51,6 +58,21 @@ class MemoryNotes extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+@DataClassName('ImageRow')
+@TableIndex(name: 'idx_images_session_time', columns: {#sessionId, #createdAt})
+class GeneratedImages extends Table {
+  TextColumn get id => text()();
+  TextColumn get sessionId =>
+      text().references(ChatSessions, #id, onDelete: KeyAction.cascade)();
+  TextColumn get fileName => text()();
+  TextColumn get kind => text()();
+  TextColumn get prompt => text()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 @DataClassName('InstallationRow')
 class ModelInstallations extends Table {
   TextColumn get modelId => text()();
@@ -82,6 +104,7 @@ class AppSettings extends Table {
     ChatSessions,
     ChatMessages,
     MemoryNotes,
+    GeneratedImages,
     ModelInstallations,
     AppSettings,
   ],
@@ -91,7 +114,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'airpg'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -99,6 +122,16 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) {
         await m.createTable(memoryNotes);
         await m.createIndex(idxMemorySessionTime);
+      }
+      if (from < 3) {
+        await m.addColumn(chatSessions, chatSessions.backgroundJson);
+        await m.addColumn(chatSessions, chatSessions.backgroundLocked);
+        await m.addColumn(chatSessions, chatSessions.imageStyle);
+        await m.addColumn(chatSessions, chatSessions.worldId);
+        await m.addColumn(chatSessions, chatSessions.characterJson);
+        await m.addColumn(chatSessions, chatSessions.combatJson);
+        await m.createTable(generatedImages);
+        await m.createIndex(idxImagesSessionTime);
       }
     },
     beforeOpen: (details) async {

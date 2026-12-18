@@ -1,7 +1,7 @@
 name: airpg
 description: "Oráculo — RPG de mesa solo com Mestre de IA local."
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: ^3.14.3
@@ -21,6 +21,8 @@ dependencies:
   path: ^1.9.1
   path_provider: ^2.1.6
   url_launcher: ^6.3.3
+  llamadart: ^0.31.0
+  flutter_svg: ^2.6.0
 
 dev_dependencies:
   flutter_test:
@@ -31,3 +33,11 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+# Só o runtime de imagens (stable-diffusion.cpp) vem do llamadart. O texto roda
+# no LiteRT-LM do flutter_edge_ai; incluir outros runtimes duplicaria
+# bibliotecas nativas.
+hooks:
+  user_defines:
+    llamadart:
+      llamadart_native_runtimes: [stable_diffusion]

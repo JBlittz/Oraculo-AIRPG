@@ -13,4 +13,9 @@ abstract interface class SettingsRepository {
   Future<void> saveInferenceSettings(InferenceSettings settings);
   Future<String?> selectedModelId();
   Future<void> setSelectedModelId(String? modelId);
+
+  /// Gerador de imagens ligado (padrão: sim). Independe de o modelo estar
+  /// instalado: dá para desligar sem apagar.
+  Future<bool> imageGenerationEnabled();
+  Future<void> setImageGenerationEnabled(bool enabled);
 }

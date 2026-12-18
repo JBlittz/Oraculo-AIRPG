@@ -71,6 +71,7 @@ class DriftSettingsRepository implements SettingsRepository {
 
   static const _inferenceKey = 'inference_settings';
   static const _selectedModelKey = 'selected_model';
+  static const _imageEnabledKey = 'image_generation_enabled';
 
   Future<String?> _get(String key) async => (await (_db.select(
     _db.appSettings,
@@ -109,4 +110,12 @@ class DriftSettingsRepository implements SettingsRepository {
   @override
   Future<void> setSelectedModelId(String? modelId) =>
       _set(_selectedModelKey, modelId);
+
+  @override
+  Future<bool> imageGenerationEnabled() async =>
+      (await _get(_imageEnabledKey)) != 'false';
+
+  @override
+  Future<void> setImageGenerationEnabled(bool enabled) =>
+      _set(_imageEnabledKey, enabled ? 'true' : 'false');
 }

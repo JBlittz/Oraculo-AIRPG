@@ -1,4 +1,8 @@
-/// Uma conversa com o Mestre. Na Etapa 2 poderá ser promovida a campanha.
+import '../../engine/character.dart';
+import '../../engine/combat.dart';
+import 'background_spec.dart';
+
+/// Uma campanha: conversa com o Mestre, com personagem opcional.
 class ChatSession {
   const ChatSession({
     required this.id,
@@ -9,6 +13,12 @@ class ChatSession {
     this.promptId,
     this.promptVersion,
     this.lastMessagePreview,
+    this.background,
+    this.backgroundLocked = false,
+    this.imageStyle,
+    this.worldId,
+    this.character,
+    this.combat,
   });
 
   final String id;
@@ -25,4 +35,18 @@ class ChatSession {
 
   /// Trecho da última mensagem, preenchido em listagens.
   final String? lastMessagePreview;
+
+  /// Fundo do chat e se o Mestre está impedido de mudá-lo sozinho.
+  final BackgroundSpec? background;
+  final bool backgroundLocked;
+
+  /// Estilo visual das imagens desta campanha (mantido entre imagens).
+  final String? imageStyle;
+
+  /// Campanha com regras: mundo, personagem e combate em andamento.
+  final String? worldId;
+  final Character? character;
+  final Combat? combat;
+
+  bool get isRpg => character != null;
 }

@@ -17,7 +17,15 @@ class PerformanceSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final runtime = AppScope.of(context).runtime;
-    final s = runtime.settings;
+    // `const PerformanceSettings()` não é reconstruído pelo pai; por isso
+    // escuta o runtime diretamente (senão os botões só mudavam ao reabrir).
+    return ListenableBuilder(
+      listenable: runtime,
+      builder: (context, _) => _buildBody(context, runtime.settings),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, InferenceSettings s) {
     final cap = s.contextCap;
     final custom = s.customContextTokens;
     return Column(
@@ -60,10 +68,9 @@ class PerformanceSettings extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
           child: Text(
-            'Contexto padrão: ${s.performanceMode.contextTokens} tokens. O '
-            'modelo sai da memória após ${_fmt(s.performanceMode.idleTimeout)} '
-            'parado ou ${_fmt(s.performanceMode.backgroundTimeout)} em '
-            'segundo plano.',
+            'Contexto ${s.performanceMode.contextTokens} · descarrega após '
+            '${_fmt(s.performanceMode.idleTimeout)} parado ou '
+            '${_fmt(s.performanceMode.backgroundTimeout)} em segundo plano.',
             style: const TextStyle(
               color: AppColors.textSecondary,
               fontSize: 13,
@@ -118,8 +125,7 @@ class PerformanceSettings extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
           child: Text(
             'Em uso: ${s.contextTokens} tokens'
-            '${cap != null ? ' (máximo deste modelo: $cap)' : ''}. '
-            'Mais contexto = o Mestre lembra mais, com mais uso de RAM.',
+            '${cap != null ? ' (máx. do modelo: $cap)' : ''}.',
             style: const TextStyle(
               color: AppColors.textSecondary,
               fontSize: 13,
@@ -131,10 +137,6 @@ class PerformanceSettings extends StatelessWidget {
           contentPadding: const EdgeInsets.fromLTRB(20, 8, 12, 0),
           leading: const Icon(Icons.tune_rounded),
           title: const Text('Parâmetros de inferência'),
-          subtitle: const Text(
-            'Temperatura, Top-K, Top-P, tamanho da resposta e processador.',
-            style: TextStyle(color: AppColors.textSecondary),
-          ),
           onTap: () => showInferenceSettingsSheet(context),
         ),
       ],
@@ -178,7 +180,7 @@ class PerformanceSettings extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               'Mínimo ${InferenceSettings.minContextTokens}'
-              '${cap != null ? ', máximo $cap (limite do modelo selecionado)' : ''}.',
+              '${cap != null ? ', máximo $cap' : ''}.',
               style: const TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 12,
@@ -222,10 +224,8 @@ class PerformanceSettings extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'O modo define o contexto padrão (quanto da conversa o Mestre '
-                'enxerga) e por quanto tempo o modelo fica na memória sem '
-                'uso. Isso influencia CPU, RAM, temperatura e bateria do '
-                'telefone.',
+                'Define o contexto padrão e quanto tempo o modelo fica na '
+                'memória sem uso. Afeta CPU, RAM, temperatura e bateria.',
                 style: TextStyle(height: 1.4),
               ),
               const SizedBox(height: 12),
@@ -256,20 +256,14 @@ class PerformanceSettings extends StatelessWidget {
     );
   }
 
-  static String _detail(PerformanceMode m) {
-    final base =
-        'Contexto ${m.contextTokens}; o modelo sai da memória após '
-        '${_fmt(m.idleTimeout)} parado ou ${_fmt(m.backgroundTimeout)} em '
-        'segundo plano.';
-    return switch (m) {
-      PerformanceMode.slow =>
-        '$base Usa menos RAM, esquenta menos e poupa bateria; o Mestre '
-            'enxerga menos conversa e o modelo recarrega com mais '
-            'frequência.',
-      PerformanceMode.normal => '$base Meio-termo, o padrão.',
-      PerformanceMode.fast =>
-        '$base O Mestre lembra de mais conversa e quase não recarrega, mas '
-            'usa mais RAM, CPU e bateria e esquenta mais.',
-    };
-  }
+  static String _detail(PerformanceMode m) => switch (m) {
+    PerformanceMode.slow =>
+      'Contexto ${m.contextTokens}. Poupa RAM e bateria; o Mestre lembra '
+          'menos conversa e o modelo recarrega mais.',
+    PerformanceMode.normal =>
+      'Contexto ${m.contextTokens}. O meio-termo, e o padrão.',
+    PerformanceMode.fast =>
+      'Contexto ${m.contextTokens}. Lembra mais e quase não recarrega, mas '
+          'usa mais RAM e bateria e esquenta mais.',
+  };
 }

@@ -17,9 +17,7 @@ abstract final class ModelCatalog {
     id: 'gemma-4-e4b-it',
     displayName: 'Gemma 4 E4B Instruct',
     vendor: 'Google',
-    description:
-        'Modelo de linguagem aberto do Google, otimizado para LiteRT-LM e '
-        'executado inteiramente no aparelho.',
+    description: 'Modelo aberto do Google, executado no aparelho.',
     format: '.litertlm',
     license: 'Apache 2.0',
     licenseUrl: 'https://www.apache.org/licenses/LICENSE-2.0',
@@ -40,9 +38,7 @@ abstract final class ModelCatalog {
     maxContextTokens: 32768,
     minRecommendedRamGb: 8,
     speedEstimate: 'Velocidade intermediária.',
-    comparison:
-        'O equilíbrio dos 3 modelos de texto: mais qualidade narrativa que o '
-        'E2B e mais rápido que o Qwen3 8B, ideal para campanhas longas.',
+    comparison: 'O equilíbrio: narrativa melhor que o E2B, mais rápido que o Qwen3.',
   );
 
   /// Variante mais leve (−29% de tamanho em relação ao E4B). Mesmo formato,
@@ -52,10 +48,7 @@ abstract final class ModelCatalog {
     id: 'gemma-4-e2b-it',
     displayName: 'Gemma 4 E2B Instruct',
     vendor: 'Google',
-    description:
-        'Versão menor do Gemma 4, da mesma família do E4B. Ocupa menos '
-        'espaço e memória e responde mais rápido. Recomendado como Mestre '
-        'padrão.',
+    description: 'Versão menor do Gemma 4. Recomendada como Mestre padrão.',
     format: '.litertlm',
     license: 'Apache 2.0',
     licenseUrl: 'https://www.apache.org/licenses/LICENSE-2.0',
@@ -77,9 +70,7 @@ abstract final class ModelCatalog {
     recommended: true,
     minRecommendedRamGb: 6,
     speedEstimate: 'Mais rápido que o E4B.',
-    comparison:
-        'O mais leve e rápido dos 3 modelos de texto, ideal para a maioria '
-        'dos aparelhos e para economizar bateria; narrativa mais simples.',
+    comparison: 'O mais leve e rápido. Bom para a maioria dos aparelhos.',
   );
 
   /// Variante mais pesada (+34% de tamanho). Não é da família Gemma: o
@@ -91,9 +82,7 @@ abstract final class ModelCatalog {
     id: 'qwen3-8b-int4',
     displayName: 'Qwen3 8B (INT4)',
     vendor: 'Alibaba / Qwen',
-    description:
-        'Modelo de 8 bilhões de parâmetros, o maior dos três. Família '
-        'diferente do Gemma, convertida para LiteRT-LM pela litert-community.',
+    description: 'Modelo de 8 bilhões de parâmetros, de outra família.',
     format: '.litertlm',
     license: 'Apache 2.0',
     licenseUrl: 'https://www.apache.org/licenses/LICENSE-2.0',
@@ -113,13 +102,8 @@ abstract final class ModelCatalog {
     maxContextTokens: 2048,
     minRecommendedRamGb: 12,
     speedEstimate: 'Mais lento que o E4B.',
-    comparison:
-        'O mais pesado e capaz dos 3 modelos de texto, ideal para quem tem '
-        'bastante RAM e aceita respostas mais lentas; janela de contexto '
-        'menor (2048).',
-    caveat:
-        'Experimental: em algumas versões do runtime este modelo pode '
-        'responder fora do assunto. Se isso acontecer, use outro modelo.',
+    comparison: 'O maior e mais capaz, porém lento e com contexto de 2048.',
+    caveat: 'Experimental: pode responder fora do assunto. Se ocorrer, troque de modelo.',
   );
 
   /// Gerador de imagens (opcional). Origem: `concedo/sdxs-512-tinySDdistilled-GGUF`
@@ -128,9 +112,7 @@ abstract final class ModelCatalog {
     id: 'sdxs-512-q8',
     displayName: 'SDXS-512 (imagens)',
     vendor: 'IDKiro / akleine / concedo',
-    description:
-        'Gerador de imagens muito pequeno e rápido (512×512, 1 passo). '
-        'Opcional: só é usado quando você pedir uma imagem.',
+    description: 'Gerador de imagens pequeno e rápido (512×512).',
     format: '.gguf',
     license: 'OpenRAIL++',
     licenseUrl:
@@ -150,9 +132,7 @@ abstract final class ModelCatalog {
     defaultContextTokens: 0,
     kind: ModelKind.image,
     minRecommendedRamGb: 6,
-    comparison:
-        'O gerador de imagens mais leve (cerca de 81% menor que o E4B), '
-        'ideal para retratos simples.',
+    comparison: 'Gerador leve de imagens: cenas, figuras e objetos simples.',
   );
 
   static const String imageRuntime = 'sd-cpp';

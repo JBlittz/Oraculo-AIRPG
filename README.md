@@ -5,8 +5,9 @@ executado **no próprio aparelho** faz o papel de Mestre. Depois de instalado o
 modelo, tudo funciona offline. Não há API de nuvem, chave de API nem fallback
 para serviços externos.
 
-> **Estado:** Etapa 1 (fundação + IA local + chat). A Etapa 2 (motor de regras,
-> campanhas, ferramentas mecânicas) ainda não foi iniciada.
+> **Estado:** versão 1.0 — IA local + chat, memória fixa, imagens da campanha,
+> fundo do chat e uma campanha com regras (Cinzas de Velmora). Nada disso foi
+> testado em aparelho; ver "O que ainda não foi verificado".
 
 ## Stack
 
@@ -15,7 +16,7 @@ para serviços externos.
 | Flutter / Dart | 3.50.3 / 3.14.3 | Nesta versão o Material vem do pacote `material_ui` |
 | Runtime de IA | LiteRT-LM via `flutter_edge_ai` 2.9.3 + `flutter_edge_ai_litertlm` 1.24.1 | `flutter_gemma` está **descontinuado** no pub.dev e foi substituído por `flutter_edge_ai` (mesmo mantenedor) |
 | Modelos de texto | Gemma 4 E2B (leve, padrão), Gemma 4 E4B, Qwen3 8B INT4 (pesado) | Baixados dentro do app, nunca incluídos no APK; só um é o Mestre por vez, os três podem estar no disco |
-| Modelo de imagem | SDXS-512 Q8_0 (GGUF, 683 MB), opcional | Só baixa/verifica/remove; **a geração de imagens ainda não está ligada** (ver abaixo) |
+| Modelo de imagem | SDXS-512 Q8_0 (GGUF, 683 MB), opcional, via `llamadart` 0.31.0 (stable-diffusion.cpp, CPU) | Pode ser desligado nas configurações sem apagar o arquivo |
 | Banco | SQLite via Drift | Conversas, mensagens, estado de instalação, configurações |
 | Download | `background_downloader` 9.8 | Segue em segundo plano com notificação de progresso, retoma após fechar o app, verificação SHA-256 do app. `DioFileDownloader` continua no código (primeiro plano, testado com servidor local) mas não é mais usado |
 
@@ -116,7 +117,7 @@ LiteRT-LM `maxTokens` é a janela inteira; o limite da resposta é
 
 ## Os três modelos de texto e o de imagem
 
-| Modelo | Tamanho | vs. E4B | Licença | RAM mín. recomendada* |
+| Modelo | Tamanho | vs. E4B | Licença | RAM recomendada* |
 |---|---|---|---|---|
 | Gemma 4 E2B (`gemma-4-e2b-it`, **padrão/recomendado**) | 2,59 GB | −29% | Apache 2.0 | 6 GB |
 | Gemma 4 E4B (`gemma-4-e4b-it`) | 3,66 GB | — | Apache 2.0 | 8 GB |
@@ -139,10 +140,13 @@ arquivo.
   experimental. Alternativas fora da faixa pedida: Gemma 3n E4B (4,92 GB)
   exige login e aceite de termos no Hugging Face; Gemma 4 12B é 70–88% maior.
 - SDXS-512: dados da API do Hugging Face (`concedo/sdxs-512-tinySDdistilled-GGUF`).
-  **O app só baixa, verifica e remove este arquivo.** A geração de imagens
-  (engine `flutter_edge_ai_llama`, stable-diffusion.cpp, +~51 MB no APK) não
-  foi ligada: não sei se este GGUF roda sozinho nessa biblioteca, e o gatilho
-  (foto da ficha, com ícone SVG de reserva) pertence à Etapa 2.
+  A geração usa `llamadart` (receita documentada: 512×512, 1 passo, guidance 1)
+  e só o arquivo `infrastructure/ai/llamadart_image_generator.dart` importa o
+  pacote. Os runtimes nativos de LLM do `llamadart` ficam fora do APK
+  (`hooks.user_defines` no `pubspec.yaml` deixa só o `stable_diffusion`).
+  **[Não verificado]** que o APK compile com esse hook no CI, que o aparelho
+  tenha a CPU exigida (Armv8.2 com dot-product e fp16) e a qualidade/RAM da
+  geração.
 
 ## O modelo: o que foi verificado
 
@@ -209,16 +213,51 @@ flutter run            # Android arm64, minSdk 30
 7. Contexto 2048 vs 4096 vs 8192: estabilidade e velocidade.
 8. Modo avião: carregar, conversar, reabrir conversas.
 
-## Etapa 2 (em andamento)
+## Imagens, fundo e rascunho
 
-Feito a partir das regras explícitas do enunciado (`lib/engine/`, testado):
-expressões de dados (d4–d20 e d100, até 20 dados, modificadores), teste de d20
-contra CD (1 natural falha, 20 natural acerta, vantagem), ataque com crítico
-que dobra os dados e não o modificador, e dano com RD (mínimo 1; imunidade
-zera).
+- **Imagens** (`application/images`, `llamadart_image_generator.dart`): o Mestre
+  escreve `[[IMAGEM: tipo | descrição em inglês | estilo]]` **antes** da
+  narração; o app interrompe a geração, pergunta ao jogador (o diálogo mostra
+  só o tipo: figura importante, lugar ou objeto), gera a imagem, mostra na
+  conversa e refaz a resposta sabendo que a imagem já foi mostrada. Se recusar,
+  a narração segue normal. A permissão vale só para aquele pedido. O estilo
+  escolhido na primeira imagem fica gravado na campanha. Se o Mestre pedir
+  depois de narrar, a imagem é oferecida ao fim.
+- Arquivos em `files/images/<campanha>/<id>.png` (armazenamento privado); a
+  imagem **nunca** entra no contexto do modelo. Galeria (grade, mais recente
+  primeiro) dentro do anel de contexto; tocar amplia e permite excluir.
+- Modelo de imagem pode ser desligado em Modelos → SDXS-512 → "Gerar imagens".
+- **Fundo do chat**: `[[FUNDO: #corEscura | #destaque | motivos]]`, sem
+  permissão, só mudanças marcantes. O fundo é uma cor escura + ícones vetoriais
+  do Material espalhados (28 motivos). **Não** há SVG livre escrito pela IA.
+  "Travar cor" impede só mudanças feitas pelo Mestre; "Mudar cor" (jogador)
+  funciona sempre e não passa pelo chat.
+- **Rascunho**: o texto digitado é salvo a cada 1 s (se mudou), ao sair da tela
+  e ao ir para segundo plano, separado por campanha.
+- **Anel de contexto** (canto do chat): enche com o uso estimado da janela;
+  amarelo a partir de 50%, vermelho a partir de 85%. Toque abre contexto,
+  memória fixa e galeria. A estimativa usa 3 caracteres/token.
 
-**Bloqueado:** o documento `contexto-sistema-artifact.md` (seções 1–8 e
-apêndices A–D) não foi anexado em nenhuma conversa. Sem ele não é possível
-portar, sem inventar, as 24 perícias, classes, as 32 ferramentas (parâmetros e
-validações), o mundo Cinzas de Velmora, a progressão de XP/níveis, os 7 espaços
-de equipamento, resistências/vulnerabilidades e as telas.
+## Campanha com regras (Cinzas de Velmora)
+
+`lib/engine/` (Dart puro, testado) porta as regras e os números do documento de
+contexto fornecido: 24 perícias, treino por uso, XP (`round(100·(n−1)^1.6)`),
+PV/PM, CA, RD, vulnerabilidade/imunidade, caído (sem morte automática),
+descansos, 7 espaços de equipamento, combate com iniciativa e limites de
+inimigos. O documento foi usado só como referência de regras e números; o
+prompt do Mestre é do app.
+
+- O Mestre **nunca escreve números**: pede operações (`[[TESTE: …]]`,
+  `[[ATAQUE: …]]`, `[[INIMIGO: …]]`, `[[DANO: …]]`, `[[XP: …]]`…); o motor do
+  app rola os dados, grava a ficha e o combate e devolve um cartão de
+  resultado, que o Mestre narra (até 3 gerações por mensagem do jogador).
+- **Definições do app, não do documento:** valores iniciais de perícia,
+  equipamento inicial e desbloqueios por nível das quatro classes (o documento
+  só fixa PV/PM, ganhos por nível, habilidade-base e as regras de validação).
+- **Simplificação:** a iniciativa é exibida, mas os inimigos agem depois do
+  jogador em cada rodada.
+- O jogador não rola dados: o motor rola.
+
+## Release 1.0
+
+Um push de tag `v*` gera o APK e o publica numa release do GitHub.

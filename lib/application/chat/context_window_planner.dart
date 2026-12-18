@@ -105,11 +105,14 @@ class ContextWindowPlanner {
   static List<_Turn> _merge(List<ChatMessage> messages) {
     final out = <_Turn>[];
     for (var i = 0; i < messages.length; i++) {
-      final text = messages[i].content.trim();
+      final message = messages[i];
+      // Imagens nunca entram no contexto.
+      if (!message.role.inContext) continue;
+      final text = contextText(message).trim();
       if (text.isEmpty) continue;
-      final role = messages[i].role == MessageRole.user
-          ? TurnRole.user
-          : TurnRole.assistant;
+      final role = message.role.isAssistant
+          ? TurnRole.assistant
+          : TurnRole.user;
       if (out.isNotEmpty && out.last.role == role) {
         out[out.length - 1] = _Turn(
           role,
@@ -123,6 +126,10 @@ class ContextWindowPlanner {
     return out;
   }
 }
+
+/// Texto com que a mensagem entra no contexto do modelo.
+String contextText(ChatMessage m) =>
+    m.role == MessageRole.event ? '[Sistema] ${m.content}' : m.content;
 
 class ContextPlan {
   const ContextPlan(this.turns, this.firstIndex);

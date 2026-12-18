@@ -93,7 +93,7 @@ class _ModelDetailPageState extends State<ModelDetailPage> {
                 const SectionLabel('Sobre este modelo'),
                 if (model.minRecommendedRamGb != null)
                   InfoRow(
-                    label: 'RAM mínima recomendada',
+                    label: 'RAM recomendada',
                     value: '${model.minRecommendedRamGb} GB',
                     valueColor: _belowRecommendedRam ? AppColors.warning : null,
                   ),
@@ -101,8 +101,7 @@ class _ModelDetailPageState extends State<ModelDetailPage> {
                   const Padding(
                     padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
                     child: Text(
-                      'Este aparelho tem menos RAM que a recomendada: o '
-                      'modelo pode carregar devagar ou não carregar.',
+                      'RAM abaixo da recomendada: pode ficar lento ou não carregar.',
                       style: TextStyle(color: AppColors.warning, fontSize: 12),
                     ),
                   ),
@@ -124,17 +123,11 @@ class _ModelDetailPageState extends State<ModelDetailPage> {
                   ),
               ],
               const SectionLabel('Informações'),
-              InfoRow(label: 'Nome', value: model.displayName),
               InfoRow(label: 'Fabricante', value: model.vendor),
-              InfoRow(label: 'Formato', value: model.format),
               InfoRow(
-                label: 'Download',
-                value: formatBytes(model.artifact.sizeBytes),
-              ),
-              InfoRow(
-                label: 'Espaço necessário',
+                label: 'Tamanho',
                 value:
-                    '≈ ${formatBytes(model.estimatedRequiredBytes)} (arquivo + margem para o runtime)',
+                    '${formatBytes(model.artifact.sizeBytes)} (${model.format})',
               ),
               InfoRow(
                 label: 'Licença',
@@ -143,14 +136,8 @@ class _ModelDetailPageState extends State<ModelDetailPage> {
               ),
               InfoRow(
                 label: 'Origem',
-                value: model.sourcePageUrl,
+                value: model.artifact.repository,
                 onTap: () => _open(model.sourcePageUrl),
-              ),
-              InfoRow(label: 'Arquivo', value: model.artifact.path),
-              InfoRow(
-                label: 'Revisão',
-                value: model.artifact.revision.substring(0, 12),
-                onTap: () => _copy(model.artifact.revision, 'Revisão copiada'),
               ),
               InfoRow(
                 label: 'SHA-256',
@@ -161,8 +148,8 @@ class _ModelDetailPageState extends State<ModelDetailPage> {
               InfoRow(
                 label: 'Espaço livre',
                 value: _storage == null
-                    ? 'Não foi possível consultar'
-                    : formatBytes(_storage!.freeBytes),
+                    ? 'Indisponível'
+                    : '${formatBytes(_storage!.freeBytes)} (precisa de ≈ ${formatBytes(model.estimatedRequiredBytes)})',
                 valueColor:
                     _storage != null &&
                         _storage!.freeBytes < model.estimatedRequiredBytes &&
@@ -173,18 +160,8 @@ class _ModelDetailPageState extends State<ModelDetailPage> {
               InfoRow(
                 label: 'RAM física',
                 value: _memory == null
-                    ? 'Não foi possível consultar'
-                    : '${formatBytes(_memory!.totalPhysicalBytes)} (${formatBytes(_memory!.availableBytes)} disponíveis agora)',
-              ),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 4, 20, 0),
-                child: Text(
-                  'A RAM física não inclui a "expansão de memória" virtual do sistema.',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
-                  ),
-                ),
+                    ? 'Indisponível'
+                    : formatBytes(_memory!.totalPhysicalBytes),
               ),
               if (inst.isInstalled) ...[
                 const SectionLabel('Manutenção'),
@@ -193,8 +170,8 @@ class _ModelDetailPageState extends State<ModelDetailPage> {
                   title: const Text('Verificar atualização'),
                   subtitle: Text(
                     inst.updateAvailable
-                        ? 'Há um arquivo diferente publicado na origem. Esta versão do app instala apenas a revisão verificada acima.'
-                        : 'Compara o arquivo instalado com o publicado na origem (requer internet).',
+                        ? 'A origem publica um arquivo diferente.'
+                        : 'Compara com o arquivo publicado na origem.',
                     style: TextStyle(
                       color: inst.updateAvailable
                           ? AppColors.warning
@@ -222,7 +199,7 @@ class _ModelDetailPageState extends State<ModelDetailPage> {
                     style: TextStyle(color: AppColors.danger),
                   ),
                   subtitle: const Text(
-                    'Libera o espaço ocupado. Suas conversas são mantidas.',
+                    'Libera espaço. As conversas são mantidas.',
                     style: TextStyle(color: AppColors.textSecondary),
                   ),
                   onTap: () => _confirmRemove(deps),
@@ -441,11 +418,18 @@ class _StatusBlock extends StatelessWidget {
         break;
       case InstallStatus.installed:
         if (!model.isText) {
-          children.addAll(const [
-            SizedBox(height: 8),
-            Text(
-              'Opcional. Usado só quando você pedir uma imagem.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+          final images = AppScope.of(context).images;
+          children.addAll([
+            const SizedBox(height: 8),
+            ListenableBuilder(
+              listenable: images,
+              builder: (context, _) => SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Gerar imagens'),
+                subtitle: const Text('Desligar não apaga o modelo.'),
+                value: images.enabled,
+                onChanged: images.setEnabled,
+              ),
             ),
           ]);
         } else if (!selected) {
@@ -591,7 +575,7 @@ class _DownloadConfirmDialog extends StatelessWidget {
             Text(
               resuming
                   ? 'Faltam ${formatBytes(pre.remainingBytes)} de ${formatBytes(m.artifact.sizeBytes)}.'
-                  : 'Serão baixados ${formatBytes(m.artifact.sizeBytes)} diretamente da origem oficial:',
+                  : 'Serão baixados ${formatBytes(m.artifact.sizeBytes)} de:',
             ),
             if (!resuming) ...[
               const SizedBox(height: 6),
@@ -614,13 +598,13 @@ class _DownloadConfirmDialog extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Recomendamos usar Wi-Fi. O download continua em segundo plano, com uma notificação de progresso; se for interrompido, você pode retomá-lo depois.',
+              'Prefira Wi-Fi. O download continua em segundo plano.',
               style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
             ),
             if (lowRam) ...[
               const SizedBox(height: 8),
               Text(
-                'Este aparelho tem ${formatBytes(pre.memory!.totalPhysicalBytes)} de RAM física e a recomendada é $minRam GB. O modelo pode carregar devagar ou não carregar.',
+                'RAM do aparelho: ${formatBytes(pre.memory!.totalPhysicalBytes)}; recomendada: $minRam GB. Pode ficar lento.',
                 style: const TextStyle(color: AppColors.warning, fontSize: 13),
               ),
             ],

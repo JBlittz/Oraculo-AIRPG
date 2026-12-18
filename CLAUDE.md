@@ -10,20 +10,27 @@
 
 ## Projeto
 - App Flutter chamado **Oráculo** (id do pacote `dev.jblittz.airpg`).
-- Etapa 1 (fundação + IA local + chat) concluída; Etapa 2 (motor de RPG) só
-  começa quando o usuário pedir. Detalhes em `README.md`.
+- Versão 1.0: IA local + chat, memória fixa, imagens da campanha, fundo do
+  chat e campanha com regras (Cinzas de Velmora). Detalhes em `README.md`.
+  Push de tag `v*` gera release com o APK.
 - Modelo recomendado/padrão: Gemma 4 E2B (`ModelCatalog.defaultModel`). Os
   modelos ficam no armazenamento privado do app (`files/models`), fora do
   backup; desinstalar o app apaga todos.
 - Texto exibido no app não usa a voz do assistente (nada de "eu...", "[Inferência]").
-- `lib/engine/`: motor de regras em Dart puro (dados, testes de d20, ataque,
-  dano). Etapa 2 em andamento; depende do documento `contexto-sistema-artifact.md`.
+- `lib/engine/`: motor de regras em Dart puro (dados, perícias, personagem,
+  combate, mundo). O Mestre nunca escreve números: pede operações
+  `[[NOME: …]]` e `application/rpg/tool_executor.dart` as executa.
+- Marcações do Mestre (`[[MEMÓRIA]]`, `[[IMAGEM]]`, `[[FUNDO]]` e as
+  operações) são lidas só por `application/chat/reply_protocol.dart` e saem do
+  texto exibido e do histórico. Imagens (role `image`) nunca entram no contexto.
 - Download dos modelos: `background_downloader` (segundo plano, notificação);
   o manifesto Android declara os serviços/permissões dele. Modelos têm
   `kind` texto/imagem; só os de texto podem ser o Mestre.
 - Camadas: `domain` → `application` → `infrastructure` → `presentation`;
   `app/` faz a composição. Só `infrastructure/ai/gemma_litert_provider.dart`
-  pode importar os pacotes de inferência (`flutter_edge_ai*`).
+  pode importar os pacotes de inferência (`flutter_edge_ai*`), e só
+  `infrastructure/ai/llamadart_image_generator.dart` importa `llamadart`.
+  Imagens ficam em `files/images/<campanha>/` (`FileImageStorage`).
 - Código gerado do Drift (`*.g.dart`) fica versionado; regenerar com
   `dart run build_runner build --delete-conflicting-outputs` ao mudar tabelas.
 - Flutter 3.50.3 (Material vem de `package:material_ui/material_ui.dart`).
