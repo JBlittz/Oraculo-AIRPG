@@ -306,12 +306,12 @@ Um push de tag `v*` gera o APK e o publica numa release do GitHub.
 
 ## Licença e contribuições
 
+Copyright © 2026 João Vitor Sant'ana.
+
 O código do Oráculo é software livre sob a **GNU GPL v3.0** (arquivo
 `LICENSE`): quem distribuir uma versão modificada deve manter a mesma licença
-e abrir o código-fonte. Os modelos de IA **não** fazem parte do repositório; o
-app baixa cada um da sua fonte, sob a licença própria dele (Gemma 4 e Qwen3:
-Apache 2.0; SDXS-512: OpenRAIL++, conforme as páginas dos modelos no Hugging
-Face).
+e abrir o código-fonte. A tela de modelos e configurações do app termina com
+este aviso e um link para esta página.
 
 **O projeto é aberto para que tragam sistemas próprios.** O motor de regras é do
 app (`lib/engine/`), e os mundos só dão contexto, tema e tom, então dá para:
@@ -326,7 +326,28 @@ app (`lib/engine/`), e os mundos só dão contexto, tema e tom, então dá para:
   `test/`, e o Mestre continua sem escrever números: ele pede operações e
   `application/rpg/tool_executor.dart` as executa.
 
-Antes de enviar uma contribuição, rode `flutter analyze` e `flutter test`. O
-conteúdo dos mundos incluídos (textos de ambientação) está sob a mesma GPL-3.0,
-salvo aviso em contrário. Quem contribui com um mundo concorda em
-licenciá-lo igualmente.
+Antes de enviar uma contribuição, rode `flutter analyze` e `flutter test`. Quem
+contribui com código ou com um mundo concorda em licenciá-lo sob a mesma
+GPL-3.0.
+
+### Origem dos textos dos mundos
+
+Os textos de ambientação de Cinzas de Velmora e Ecos de Neon foram **gerados por
+IA**. Não há garantia de que sejam protegidos por direito autoral, e a
+GPL-3.0 é oferecida sobre eles apenas na medida em que haja direitos.
+
+### Licenças de terceiros (verificação)
+
+- **Pacotes Dart** (`pubspec.lock`: 140 pacotes do pub.dev, classificados pelo
+  texto do `LICENSE` de cada um, com checagem automática por palavras-chave; os
+  5 do SDK do Flutter ficaram fora): BSD, MIT e Apache 2.0, exceto `dbus` e `nm`, que são
+  MPL 2.0 (dependências do Linux, que não entram no APK; a MPL 2.0 é
+  compatível com a GPL-3.0).
+- **Modelos** (baixados pelo app, não distribuídos aqui; licença conforme a
+  página de cada modelo no Hugging Face): Gemma 4 E2B/E4B e Qwen3-8B em
+  Apache 2.0; SDXS-512 em OpenRAIL++ (permite uso comercial, com restrições de
+  uso).
+- **Bibliotecas nativas embutidas no APK** (LiteRT-LM, llama.cpp,
+  stable-diffusion.cpp, empacotadas pelos pacotes `litertlm_dart` e
+  `llamadart`): **não verificadas**; os projetos de origem não foram
+  consultados. Os pacotes Dart que as empacotam são MIT.

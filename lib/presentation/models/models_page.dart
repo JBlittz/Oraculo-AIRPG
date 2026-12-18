@@ -6,6 +6,7 @@ import '../../core/formatting.dart';
 import '../../domain/entities/ai_model.dart';
 import '../../domain/entities/device_resources.dart';
 import '../../domain/entities/model_installation.dart';
+import '../settings/about_footer.dart';
 import '../settings/performance_settings.dart';
 import '../widgets/info_row.dart';
 import '../widgets/model_status.dart';
@@ -84,6 +85,7 @@ class _ModelsPageState extends State<ModelsPage> {
                   inUse: false,
                   lowRam: _lowRam(m),
                 ),
+              const AboutFooter(),
             ],
           );
         },

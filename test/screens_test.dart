@@ -18,6 +18,7 @@ import 'package:airpg/infrastructure/database/app_database.dart';
 import 'package:airpg/infrastructure/repositories/drift_chat_repository.dart';
 import 'package:airpg/infrastructure/storage/file_image_storage.dart';
 import 'package:airpg/presentation/chat/chat_page.dart';
+import 'package:airpg/presentation/models/models_page.dart';
 import 'package:airpg/presentation/rpg/new_campaign_page.dart';
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
@@ -135,6 +136,18 @@ void main() {
     await tester.pump();
     expect(find.text('Mundo', skipOffstage: false), findsOneWidget);
     expect(find.text('Classe', skipOffstage: false), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('configurações terminam com copyright, licença e link do GitHub',
+      (tester) async {
+    await pumpApp(tester, const ModelsPage());
+    await tester.pump();
+    final link = find.text('Código-fonte e contribuições no GitHub');
+    await tester.scrollUntilVisible(link, 300);
+    expect(link, findsOneWidget);
+    expect(find.textContaining("João Vitor Sant'ana"), findsOneWidget);
+    expect(find.textContaining('GPL-3.0'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
