@@ -121,7 +121,7 @@ class _InferenceSettingsSheetState extends State<_InferenceSettingsSheet> {
             const Padding(
               padding: EdgeInsets.only(top: 12),
               child: Text(
-                'A janela de contexto é definida pelo modo Lento/Normal/Rápido em Configurações.',
+                'A janela de contexto fica em Modelos de IA → Desempenho e contexto.',
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
               ),
             ),

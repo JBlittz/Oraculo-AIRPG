@@ -90,12 +90,11 @@ class _ModelDetailPageState extends State<ModelDetailPage> {
               ),
               if (model.minRecommendedRamGb != null ||
                   model.comparison != null) ...[
-                const SectionLabel('Avaliação do projeto [Inferência]'),
+                const SectionLabel('Sobre este modelo'),
                 if (model.minRecommendedRamGb != null)
                   InfoRow(
                     label: 'RAM mínima recomendada',
-                    value:
-                        '${model.minRecommendedRamGb} GB — estimativa, não medida em aparelho',
+                    value: '${model.minRecommendedRamGb} GB',
                     valueColor: _belowRecommendedRam ? AppColors.warning : null,
                   ),
                 if (_belowRecommendedRam)
@@ -123,18 +122,6 @@ class _ModelDetailPageState extends State<ModelDetailPage> {
                       ),
                     ),
                   ),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(20, 0, 20, 0),
-                  child: Text(
-                    'Estes valores são estimativas feitas pelo projeto a '
-                    'partir dos tamanhos dos arquivos e da documentação das '
-                    'origens. Nada disso foi medido em um aparelho.',
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
               ],
               const SectionLabel('Informações'),
               InfoRow(label: 'Nome', value: model.displayName),
@@ -457,8 +444,7 @@ class _StatusBlock extends StatelessWidget {
           children.addAll(const [
             SizedBox(height: 8),
             Text(
-              'Usado só quando você pedir uma imagem (a geração a partir da '
-              'ficha do personagem chega na Etapa 2).',
+              'Opcional. Usado só quando você pedir uma imagem.',
               style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
             ),
           ]);

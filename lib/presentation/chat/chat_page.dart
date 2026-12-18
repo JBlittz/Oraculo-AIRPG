@@ -577,7 +577,7 @@ class _NoModelBanner extends StatelessWidget {
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
             builder: (_) =>
-                const ModelDetailPage(model: ModelCatalog.gemma4E4b),
+                const ModelDetailPage(model: ModelCatalog.defaultModel),
           ),
         ),
         child: const Text('Instalar'),

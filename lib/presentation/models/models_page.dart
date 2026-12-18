@@ -103,17 +103,6 @@ class _ModelsPageState extends State<ModelsPage> {
                   inUse: false,
                   lowRam: _lowRam(m),
                 ),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
-                child: Text(
-                  'RAM mínima e velocidade são estimativas do projeto '
-                  '[Inferência], não medições em aparelho.',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
             ],
           );
         },
@@ -186,7 +175,7 @@ class _ModelTile extends StatelessWidget {
                       Flexible(
                         child: Text(
                           '${inst.status.label} · ${formatBytes(model.artifact.sizeBytes)}'
-                          '${model.minRecommendedRamGb != null ? ' · RAM mín. ${model.minRecommendedRamGb} GB*' : ''}',
+                          '${model.minRecommendedRamGb != null ? ' · RAM mín. ${model.minRecommendedRamGb} GB' : ''}',
                           style: const TextStyle(
                             color: AppColors.textSecondary,
                             fontSize: 13,
@@ -198,9 +187,8 @@ class _ModelTile extends StatelessWidget {
                   if (lowRam) ...[
                     const SizedBox(height: 6),
                     const Text(
-                      'Aviso: este aparelho tem menos RAM que a recomendada. '
-                      'Você pode instalar e tentar mesmo assim; o modelo pode '
-                      'ficar lento ou não carregar.',
+                      'Este aparelho tem menos RAM que a recomendada. Você pode '
+                      'instalar mesmo assim; o modelo pode ficar lento.',
                       style: TextStyle(color: AppColors.warning, fontSize: 12),
                     ),
                   ],

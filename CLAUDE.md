@@ -12,6 +12,12 @@
 - App Flutter chamado **Oráculo** (id do pacote `dev.jblittz.airpg`).
 - Etapa 1 (fundação + IA local + chat) concluída; Etapa 2 (motor de RPG) só
   começa quando o usuário pedir. Detalhes em `README.md`.
+- Modelo recomendado/padrão: Gemma 4 E2B (`ModelCatalog.defaultModel`). Os
+  modelos ficam no armazenamento privado do app (`files/models`), fora do
+  backup; desinstalar o app apaga todos.
+- Texto exibido no app não usa a voz do assistente (nada de "eu...", "[Inferência]").
+- `lib/engine/`: motor de regras em Dart puro (dados, testes de d20, ataque,
+  dano). Etapa 2 em andamento; depende do documento `contexto-sistema-artifact.md`.
 - Download dos modelos: `background_downloader` (segundo plano, notificação);
   o manifesto Android declara os serviços/permissões dele. Modelos têm
   `kind` texto/imagem; só os de texto podem ser o Mestre.

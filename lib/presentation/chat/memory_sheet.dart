@@ -59,8 +59,7 @@ class _MemorySheet extends StatelessWidget {
                   'ponto aqui. Estes pontos são enviados em toda mensagem. '
                   'Quando o contexto enche, o app deixa de enviar as '
                   'mensagens mais antigas ao Mestre, mas elas e estes pontos '
-                  'continuam salvos no aparelho. A IA decide o que é '
-                  'importante e pode errar: edite ou apague o que quiser.',
+                  'continuam salvos no aparelho. Edite ou apague o que quiser.',
                   style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 13,

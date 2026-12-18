@@ -118,8 +118,8 @@ class ChatController extends ChangeNotifier {
     final model = _runtime.selectedModel;
     if (model == null) {
       _error =
-          'Nenhum modelo instalado. Baixe o Gemma 4 E4B para conversar com o '
-          'Mestre.';
+          'Nenhum modelo instalado. Baixe um modelo de texto para conversar '
+          'com o Mestre.';
       _notify();
       return false;
     }

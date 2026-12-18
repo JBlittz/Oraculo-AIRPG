@@ -14,7 +14,7 @@ para serviços externos.
 |---|---|---|
 | Flutter / Dart | 3.50.3 / 3.14.3 | Nesta versão o Material vem do pacote `material_ui` |
 | Runtime de IA | LiteRT-LM via `flutter_edge_ai` 2.9.3 + `flutter_edge_ai_litertlm` 1.24.1 | `flutter_gemma` está **descontinuado** no pub.dev e foi substituído por `flutter_edge_ai` (mesmo mantenedor) |
-| Modelos de texto | Gemma 4 E2B (leve), Gemma 4 E4B (padrão), Qwen3 8B INT4 (pesado) | Baixados dentro do app, nunca incluídos no APK; só um é o Mestre por vez, os três podem estar no disco |
+| Modelos de texto | Gemma 4 E2B (leve, padrão), Gemma 4 E4B, Qwen3 8B INT4 (pesado) | Baixados dentro do app, nunca incluídos no APK; só um é o Mestre por vez, os três podem estar no disco |
 | Modelo de imagem | SDXS-512 Q8_0 (GGUF, 683 MB), opcional | Só baixa/verifica/remove; **a geração de imagens ainda não está ligada** (ver abaixo) |
 | Banco | SQLite via Drift | Conversas, mensagens, estado de instalação, configurações |
 | Download | `background_downloader` 9.8 | Segue em segundo plano com notificação de progresso, retoma após fechar o app, verificação SHA-256 do app. `DioFileDownloader` continua no código (primeiro plano, testado com servidor local) mas não é mais usado |
@@ -118,8 +118,8 @@ LiteRT-LM `maxTokens` é a janela inteira; o limite da resposta é
 
 | Modelo | Tamanho | vs. E4B | Licença | RAM mín. recomendada* |
 |---|---|---|---|---|
-| Gemma 4 E2B (`gemma-4-e2b-it`) | 2,59 GB | −29% | Apache 2.0 | 6 GB |
-| Gemma 4 E4B (`gemma-4-e4b-it`, padrão) | 3,66 GB | — | Apache 2.0 | 8 GB |
+| Gemma 4 E2B (`gemma-4-e2b-it`, **padrão/recomendado**) | 2,59 GB | −29% | Apache 2.0 | 6 GB |
+| Gemma 4 E4B (`gemma-4-e4b-it`) | 3,66 GB | — | Apache 2.0 | 8 GB |
 | Qwen3 8B INT4 (`qwen3-8b-int4`) | 4,89 GB | +34% | Apache 2.0 | 12 GB |
 | SDXS-512 Q8_0 (imagem) | 0,68 GB | −81% | OpenRAIL++ | 6 GB |
 
@@ -208,3 +208,17 @@ flutter run            # Android arm64, minSdk 30
 6. Alternar de app durante e depois de uma geração; voltar após mais de 3 min.
 7. Contexto 2048 vs 4096 vs 8192: estabilidade e velocidade.
 8. Modo avião: carregar, conversar, reabrir conversas.
+
+## Etapa 2 (em andamento)
+
+Feito a partir das regras explícitas do enunciado (`lib/engine/`, testado):
+expressões de dados (d4–d20 e d100, até 20 dados, modificadores), teste de d20
+contra CD (1 natural falha, 20 natural acerta, vantagem), ataque com crítico
+que dobra os dados e não o modificador, e dano com RD (mínimo 1; imunidade
+zera).
+
+**Bloqueado:** o documento `contexto-sistema-artifact.md` (seções 1–8 e
+apêndices A–D) não foi anexado em nenhuma conversa. Sem ele não é possível
+portar, sem inventar, as 24 perícias, classes, as 32 ferramentas (parâmetros e
+validações), o mundo Cinzas de Velmora, a progressão de XP/níveis, os 7 espaços
+de equipamento, resistências/vulnerabilidades e as telas.

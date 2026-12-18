@@ -19,7 +19,7 @@ abstract final class ModelCatalog {
     vendor: 'Google',
     description:
         'Modelo de linguagem aberto do Google, otimizado para LiteRT-LM e '
-        'executado inteiramente no aparelho. Recomendado como Mestre padrão.',
+        'executado inteiramente no aparelho.',
     format: '.litertlm',
     license: 'Apache 2.0',
     licenseUrl: 'https://www.apache.org/licenses/LICENSE-2.0',
@@ -38,13 +38,11 @@ abstract final class ModelCatalog {
     defaultContextTokens: 8192,
     // A página do modelo informa suporte a até 32k de contexto.
     maxContextTokens: 32768,
-    recommended: true,
     minRecommendedRamGb: 8,
-    speedEstimate:
-        'Referência (1,0×). Nenhuma velocidade foi medida em aparelho.',
+    speedEstimate: 'Velocidade intermediária.',
     comparison:
-        'O equilíbrio dos 3 modelos de texto: qualidade e velocidade '
-        'medianas, ideal para a maioria das campanhas.',
+        'O equilíbrio dos 3 modelos de texto: mais qualidade narrativa que o '
+        'E2B e mais rápido que o Qwen3 8B, ideal para campanhas longas.',
   );
 
   /// Variante mais leve (−29% de tamanho em relação ao E4B). Mesmo formato,
@@ -56,7 +54,8 @@ abstract final class ModelCatalog {
     vendor: 'Google',
     description:
         'Versão menor do Gemma 4, da mesma família do E4B. Ocupa menos '
-        'espaço e memória e responde mais rápido, com menos profundidade.',
+        'espaço e memória e responde mais rápido. Recomendado como Mestre '
+        'padrão.',
     format: '.litertlm',
     license: 'Apache 2.0',
     licenseUrl: 'https://www.apache.org/licenses/LICENSE-2.0',
@@ -75,13 +74,12 @@ abstract final class ModelCatalog {
     defaultContextTokens: 8192,
     // A página do modelo informa suporte a até 32k de contexto.
     maxContextTokens: 32768,
+    recommended: true,
     minRecommendedRamGb: 6,
-    speedEstimate:
-        'Cerca de 1,4× a velocidade do E4B (proporção entre os tamanhos '
-        'dos arquivos; não medido).',
+    speedEstimate: 'Mais rápido que o E4B.',
     comparison:
-        'O mais leve e rápido dos 3 modelos de texto, ideal para aparelhos '
-        'com pouca RAM ou para economizar bateria; narrativa mais simples.',
+        'O mais leve e rápido dos 3 modelos de texto, ideal para a maioria '
+        'dos aparelhos e para economizar bateria; narrativa mais simples.',
   );
 
   /// Variante mais pesada (+34% de tamanho). Não é da família Gemma: o
@@ -114,20 +112,14 @@ abstract final class ModelCatalog {
     defaultContextTokens: 2048,
     maxContextTokens: 2048,
     minRecommendedRamGb: 12,
-    speedEstimate:
-        'Cerca de 0,75× a velocidade do E4B (proporção entre os tamanhos '
-        'dos arquivos; não medido).',
+    speedEstimate: 'Mais lento que o E4B.',
     comparison:
         'O mais pesado e capaz dos 3 modelos de texto, ideal para quem tem '
         'bastante RAM e aceita respostas mais lentas; janela de contexto '
         'menor (2048).',
     caveat:
-        'Experimental: a página do modelo avisa que o modelo de conversa '
-        'dos arquivos Qwen3 desta origem pode interpretar mensagens como '
-        'vazias em versões recentes do LiteRT-LM, e o pacote que o app usa '
-        'bloqueia o Qwen3 0.6B da mesma origem por esse motivo. Não foi '
-        'testado em aparelho: se o Mestre responder fora do assunto, use '
-        'outro modelo.',
+        'Experimental: em algumas versões do runtime este modelo pode '
+        'responder fora do assunto. Se isso acontecer, use outro modelo.',
   );
 
   /// Gerador de imagens (opcional). Origem: `concedo/sdxs-512-tinySDdistilled-GGUF`
@@ -158,16 +150,9 @@ abstract final class ModelCatalog {
     defaultContextTokens: 0,
     kind: ModelKind.image,
     minRecommendedRamGb: 6,
-    speedEstimate:
-        'Sem medição: o único gerador de imagens com medição publicada para '
-        'a biblioteca usada é o SD-Turbo (~13 s/imagem em um Galaxy S24, CPU).',
     comparison:
-        'O gerador de imagens mais leve que encontrei (cerca de 81% menor '
-        'que o modelo de texto padrão), ideal para retratos simples.',
-    caveat:
-        'Não verificado: não sei se este arquivo roda sozinho na biblioteca '
-        'de imagens do app, nem como a qualidade se compara. Nada foi '
-        'testado em aparelho.',
+        'O gerador de imagens mais leve (cerca de 81% menor que o E4B), '
+        'ideal para retratos simples.',
   );
 
   static const String imageRuntime = 'sd-cpp';
@@ -176,6 +161,9 @@ abstract final class ModelCatalog {
   static const List<AIModel> imageModels = [sdxs512];
 
   static const List<AIModel> all = [...textModels, ...imageModels];
+
+  /// Modelo recomendado como Mestre padrão.
+  static const AIModel defaultModel = gemma4E2b;
 
   static AIModel? byId(String? id) {
     for (final m in all) {

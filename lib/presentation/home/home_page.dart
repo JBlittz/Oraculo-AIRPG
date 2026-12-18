@@ -144,7 +144,7 @@ class _ModelSection extends StatelessWidget {
     if (model != null) return _InstalledModel(deps: deps, model: model);
 
     // Sem modelo instalado: mostra um download em curso, se houver.
-    const recommended = ModelCatalog.gemma4E4b;
+    const recommended = ModelCatalog.defaultModel;
     final inst = deps.installations.installationOf(recommended);
     if (inst.status != InstallStatus.notInstalled) {
       return _InstallInProgress(model: recommended, inst: inst);

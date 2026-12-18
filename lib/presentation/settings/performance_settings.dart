@@ -60,11 +60,10 @@ class PerformanceSettings extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
           child: Text(
-            'Descarrega o modelo da memória após '
-            '${_fmt(s.performanceMode.idleTimeout)} sem uso ou '
-            '${_fmt(s.performanceMode.backgroundTimeout)} com o app em '
-            'segundo plano. Contexto padrão do modo: '
-            '${s.performanceMode.contextTokens} tokens.',
+            'Contexto padrão: ${s.performanceMode.contextTokens} tokens. O '
+            'modelo sai da memória após ${_fmt(s.performanceMode.idleTimeout)} '
+            'parado ou ${_fmt(s.performanceMode.backgroundTimeout)} em '
+            'segundo plano.',
             style: const TextStyle(
               color: AppColors.textSecondary,
               fontSize: 13,
@@ -119,10 +118,8 @@ class PerformanceSettings extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
           child: Text(
             'Em uso: ${s.contextTokens} tokens'
-            '${cap != null ? ' (máximo do modelo selecionado: $cap)' : ''}. '
-            'Janelas maiores deixam o Mestre lembrar de mais conversa, mas '
-            'usam mais RAM e deixam o início da resposta mais lento '
-            '[Inferência]. Não testei janelas acima de 2048 em aparelho.',
+            '${cap != null ? ' (máximo deste modelo: $cap)' : ''}. '
+            'Mais contexto = o Mestre lembra mais, com mais uso de RAM.',
             style: const TextStyle(
               color: AppColors.textSecondary,
               fontSize: 13,
@@ -225,11 +222,10 @@ class PerformanceSettings extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Este modo muda o contexto padrão (quanto da conversa o '
-                'Mestre enxerga de uma vez) e por quanto tempo o modelo fica '
-                'carregado na memória sem uso. Isso influencia o uso de CPU, '
-                'RAM, temperatura e bateria do telefone. Você pode definir o '
-                'contexto à parte, na janela de contexto.',
+                'O modo define o contexto padrão (quanto da conversa o Mestre '
+                'enxerga) e por quanto tempo o modelo fica na memória sem '
+                'uso. Isso influencia CPU, RAM, temperatura e bateria do '
+                'telefone.',
                 style: TextStyle(height: 1.4),
               ),
               const SizedBox(height: 12),
@@ -247,14 +243,6 @@ class PerformanceSettings extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
               ],
-              const Text(
-                '[Inferência] Os efeitos em CPU, RAM, temperatura e bateria '
-                'são estimativas baseadas em como contexto e memória '
-                'funcionam em geral. Não foram medidos em aparelho. O Qwen3 '
-                '8B tem contexto máximo de 2048; os Gemma 4, 32768 (segundo '
-                'as páginas dos modelos).',
-                style: TextStyle(color: AppColors.warning, fontSize: 12),
-              ),
             ],
           ),
         ),
@@ -270,19 +258,18 @@ class PerformanceSettings extends StatelessWidget {
 
   static String _detail(PerformanceMode m) {
     final base =
-        'Contexto ${m.contextTokens}; descarrega após ${_fmt(m.idleTimeout)} '
-        'parado / ${_fmt(m.backgroundTimeout)} em segundo plano.';
+        'Contexto ${m.contextTokens}; o modelo sai da memória após '
+        '${_fmt(m.idleTimeout)} parado ou ${_fmt(m.backgroundTimeout)} em '
+        'segundo plano.';
     return switch (m) {
       PerformanceMode.slow =>
-        '$base Tende a usar menos RAM e a esquentar menos, e poupa bateria '
-            'quando você fica um tempo parado; em compensação o Mestre '
+        '$base Usa menos RAM, esquenta menos e poupa bateria; o Mestre '
             'enxerga menos conversa e o modelo recarrega com mais '
             'frequência.',
-      PerformanceMode.normal => '$base Meio-termo, usado como padrão.',
+      PerformanceMode.normal => '$base Meio-termo, o padrão.',
       PerformanceMode.fast =>
-        '$base O Mestre lembra de mais conversa e quase não precisa '
-            'recarregar, mas ocupa mais RAM por mais tempo e tende a usar '
-            'mais CPU/bateria e esquentar mais.',
+        '$base O Mestre lembra de mais conversa e quase não recarrega, mas '
+            'usa mais RAM, CPU e bateria e esquenta mais.',
     };
   }
 }
