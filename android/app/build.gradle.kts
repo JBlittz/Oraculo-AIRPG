@@ -13,8 +13,9 @@ val keyProps = Properties().apply {
     val f = rootProject.file("key.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
+// Secret não definido do GitHub chega como texto vazio: conta como ausente.
 fun signingValue(prop: String, env: String): String? =
-    keyProps.getProperty(prop) ?: System.getenv(env)
+    (keyProps.getProperty(prop) ?: System.getenv(env))?.takeIf { it.isNotBlank() }
 val releaseStoreFile = signingValue("storeFile", "ANDROID_KEYSTORE_PATH")
 val hasReleaseKey = releaseStoreFile != null &&
     file(releaseStoreFile).exists() &&
